@@ -21,6 +21,13 @@ services:
       - HTTP_SERVER_PORT=8080
       - POSTGRES_PASSWORD_FILE=/run/secrets/postgres_password
       - POSTGRES_HOST=todo-app-postgres
+      - REDIS_HOST=todo-app-redis
+      - REDIS_PORT=6379
+      - REDIS_PASSWORD=${REDIS_PASSWORD:?REDIS_PASSWORD is not set}
+      - REDIS_DB=${REDIS_DB:-0}
+      - REDIS_TTL=${REDIS_TTL:?REDIS_TTL is not set}
+      - REDIS_PING_TIMEOUT=${REDIS_PING_TIMEOUT:?REDIS_PING_TIMEOUT is not set}
+      - REDIS_OPERATION_TIMEOUT=${REDIS_OPERATION_TIMEOUT:?REDIS_OPERATION_TIMEOUT is not set}
       - LOG_DIR=/app/out/logs
     ports:
       - ${HTTP_SERVER_PORT:?HTTP_SERVER_PORT is not set}:8080
@@ -39,9 +46,29 @@ services:
         condition: service_healthy
       todo-app-postgres-migrate:
         condition: service_completed_successfully
+      todo-app-redis:
+        condition: service_healthy
     networks:
       - todo-app
     restart: unless-stopped
+
+  todo-app-redis:
+    image: redis:8.6.1
+    container_name: todo-app-env-redis
+    restart: unless-stopped
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?REDIS_PASSWORD is not set}
+    command: ["sh", "-c", "exec redis-server --requirepass \"$${REDIS_PASSWORD}\""]
+    volumes:
+      - ${PROJECT_ROOT:?PROJECT_ROOT is not set}/out/redis_data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "REDISCLI_AUTH=\"$${REDIS_PASSWORD}\" redis-cli ping | grep -q PONG"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+    networks:
+      - todo-app
 
   todo-app-postgres:
     image: postgres:18.1-bookworm
@@ -111,6 +138,26 @@ services:
       start_period: 5s
     depends_on:
       todo-app-postgres:
+        condition: service_healthy
+    networks:
+      - todo-app
+
+  redis-port-forwarder:
+    image: alpine/socat:1.8.0.3
+    container_name: todo-app-env-redis-port-forwarder
+    profiles:
+      - tools
+    command: -d -d tcp-listen:6379,fork,reuseaddr tcp-connect:todo-app-redis:6379
+    ports:
+      - "127.0.0.1:${REDIS_PORT_FORWARD:-6379}:6379"
+    healthcheck:
+      test: ["CMD", "socat", "-T2", "/dev/null", "TCP:127.0.0.1:6379"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
+    depends_on:
+      todo-app-redis:
         condition: service_healthy
     networks:
       - todo-app
