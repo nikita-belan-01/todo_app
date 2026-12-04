@@ -743,6 +743,9 @@ const docTemplate = `{
         },
         "ErrorResponse": {
             "type": "object",
+            "required": [
+                "message"
+            ],
             "properties": {
                 "errors": {
                     "type": "array",
@@ -813,6 +816,9 @@ const docTemplate = `{
         },
         "Problem": {
             "type": "object",
+            "required": [
+                "message"
+            ],
             "properties": {
                 "field": {
                     "type": "string",
@@ -1000,11 +1006,11 @@ const docTemplate = `{
 // SwaggerInfo holds exported Swagger Info so clients can modify it
 var SwaggerInfo = &swag.Spec{
 	Version:          "1.0",
-	Host:             "127.0.0.1:8080",
+	Host:             "",
 	BasePath:         "/api/v1",
 	Schemes:          []string{},
 	Title:            "Golang Todo API",
-	Description:      "REST API for managing users and their tasks.\nEvery endpoint returns errors in the same ErrorResponse format.",
+	Description:      "REST API for managing users and their tasks\nEvery endpoint returns errors in the same ErrorResponse format",
 	InfoInstanceName: "swagger",
 	SwaggerTemplate:  docTemplate,
 	LeftDelim:        "{{",

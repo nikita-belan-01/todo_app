@@ -45,6 +45,8 @@ definitions:
       message:
         example: 'name: length must be between 3 and 100 characters'
         type: string
+    required:
+    - message
     type: object
   PatchTaskRequest:
     properties:
@@ -97,6 +99,8 @@ definitions:
       message:
         example: length must be between 3 and 100 characters
         type: string
+    required:
+    - message
     type: object
   SearchTasksRequest:
     properties:
@@ -223,12 +227,11 @@ definitions:
         example: 1
         type: integer
     type: object
-host: 127.0.0.1:8080
 info:
   contact: {}
   description: |-
-    REST API for managing users and their tasks.
-    Every endpoint returns errors in the same ErrorResponse format.
+    REST API for managing users and their tasks
+    Every endpoint returns errors in the same ErrorResponse format
   title: Golang Todo API
   version: "1.0"
 paths:

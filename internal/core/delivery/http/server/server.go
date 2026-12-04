@@ -85,7 +85,7 @@ func (s Server) Run(ctx context.Context) error {
 
 func (s *Server) RegisterAPIRouters(routers ...*ApiVersionRouter) {
 	for _, router := range routers {
-		prefix := fmt.Sprintf("/api/%s", router.apiVersion)
+		prefix := router.BasePath()
 
 		s.mux.Handle(
 			fmt.Sprintf("%s/", prefix),
