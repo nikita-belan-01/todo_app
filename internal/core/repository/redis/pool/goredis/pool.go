@@ -60,6 +60,10 @@ func (p *Pool) Set(ctx context.Context, key string, value any, ttl time.Duration
 	return mapError(p.client.Set(ctx, key, value, ttl).Err())
 }
 
+func (p *Pool) SetNX(ctx context.Context, key string, value any, ttl time.Duration) error {
+	return mapError(p.client.SetNX(ctx, key, value, ttl).Err())
+}
+
 func (p *Pool) Del(ctx context.Context, keys ...string) error {
 	if len(keys) == 0 {
 		return nil

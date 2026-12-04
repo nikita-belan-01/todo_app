@@ -17,7 +17,7 @@ func (r *TasksRepository) GetTask(ctx context.Context, taskID uuid.UUID) (*domai
 		return nil, err
 	}
 
-	r.cacheTask(ctx, task)
+	r.cacheTaskIfMissing(ctx, task)
 
 	return task, nil
 }
