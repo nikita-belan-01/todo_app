@@ -6,6 +6,7 @@ PG_SERVICE		:= todo-app-postgres
 SERVER			:= todo-app-server
 MIGRATE_SERVICE	:= todo-app-postgres-migrate
 FORWARD_SERVICE	:= port-forwarder
+SWAG_SERVICE	:= swag
 
 PASSWORD_ENCODER	:= $(PROJECT_ROOT)/scripts/encode_db_password.sh
 
@@ -17,7 +18,7 @@ MIGRATE				:= $(DC) run --rm $(MIGRATE_SERVICE)
 .PHONY: guard-% check-postgres-env check-project-root-env check-postgres-password \
         migrate-create migrate-up migrate-down migrate-force-previous \
 		env-up env-stop env-cleanup env-port-forward env-port-close \
-		app-run app-deploy app-logs ps
+		app-run app-deploy app-logs ps swagger
 
 guard-%:
 	@if [ -z '$($(*))' ]; then \
@@ -130,3 +131,8 @@ app-logs:
 
 ps:
 	@docker compose ps
+
+swagger: check-project-root-env
+	@$(DC) run --rm --user $(shell id -u):$(shell id -g) $(SWAG_SERVICE) init \
+		--generalInfo cmd/main.go \
+		--output docs

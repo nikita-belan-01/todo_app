@@ -10,6 +10,17 @@ import (
 	"github.com/nikita-belan-01/todo_app/pkg/logger"
 )
 
+// @Summary     Delete task
+// @Description Deletes a task by ID.
+// @Tags        tasks
+// @Produce     json
+// @Param       task_id path     string                 true "Task ID" Format(uuid)
+// @Success     204     "Task deleted"
+// @Failure     400     {object} response.ErrorResponse "Invalid task ID"
+// @Failure     404     {object} response.ErrorResponse "Task not found"
+// @Failure     500     {object} response.ErrorResponse "Internal server error"
+// @Failure     503     {object} response.ErrorResponse "Service unavailable or request timed out"
+// @Router      /tasks/{task_id} [delete]
 func (h TasksHTTPHandler) DeleteTask(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithTimeout(r.Context(), h.config.RequestTimeout)
 	defer cancel()

@@ -7,10 +7,10 @@ import (
 )
 
 type createUserRequest struct {
-	Name        string `json:"name"`
-	Surname     string `json:"surname"`
-	PhoneNumber string `json:"phone_number"`
-}
+	Name        string `json:"name" example:"Ivan" minLength:"3" maxLength:"100"`
+	Surname     string `json:"surname" example:"Ivanov" minLength:"3" maxLength:"100"`
+	PhoneNumber string `json:"phone_number" example:"+79991234567" minLength:"10" maxLength:"15"`
+} // @name CreateUserRequest
 
 func (r createUserRequest) BuildDomain() (domain.User, error) {
 	return domain.User{
@@ -21,21 +21,21 @@ func (r createUserRequest) BuildDomain() (domain.User, error) {
 }
 
 type userResponse struct {
-	ID          uuid.UUID `json:"id"`
-	Name        string    `json:"name"`
-	Surname     string    `json:"surname"`
-	PhoneNumber string    `json:"phone_number"`
-	Version     int       `json:"version"`
-}
+	ID          uuid.UUID `json:"id" swaggertype:"string" format:"uuid" example:"0b6f3c2e-9f4a-4d1e-8c3b-2a7d5e9f1c40"`
+	Name        string    `json:"name" example:"Ivan"`
+	Surname     string    `json:"surname" example:"Ivanov"`
+	PhoneNumber string    `json:"phone_number" example:"+79991234567"`
+	Version     int       `json:"version" example:"1"`
+} // @name UserResponse
 
 type userIDResponse struct {
-	ID uuid.UUID `json:"id"`
-}
+	ID uuid.UUID `json:"id" swaggertype:"string" format:"uuid" example:"0b6f3c2e-9f4a-4d1e-8c3b-2a7d5e9f1c40"`
+} // @name UserIDResponse
 
 type userPatchResponse struct {
-	ID      uuid.UUID `json:"id"`
-	Version int       `json:"version"`
-}
+	ID      uuid.UUID `json:"id" swaggertype:"string" format:"uuid" example:"0b6f3c2e-9f4a-4d1e-8c3b-2a7d5e9f1c40"`
+	Version int       `json:"version" example:"2"`
+} // @name UserPatchResponse
 
 func buildUserResponse(user *domain.User) userResponse {
 	return userResponse{
@@ -57,11 +57,11 @@ func buildUsersResponse(users []domain.User) []userResponse {
 }
 
 type patchUserRequest struct {
-	Version     int                    `json:"version"`
-	Name        types.Nullable[string] `json:"name"`
-	Surname     types.Nullable[string] `json:"surname"`
-	PhoneNumber types.Nullable[string] `json:"phone_number"`
-}
+	Version     int                    `json:"version" example:"1" minimum:"1"`
+	Name        types.Nullable[string] `json:"name" swaggertype:"string" example:"Petr" minLength:"3" maxLength:"100"`
+	Surname     types.Nullable[string] `json:"surname" swaggertype:"string" example:"Petrov" minLength:"3" maxLength:"100"`
+	PhoneNumber types.Nullable[string] `json:"phone_number" swaggertype:"string" example:"+79997654321" minLength:"10" maxLength:"15"`
+} // @name PatchUserRequest
 
 func (r patchUserRequest) BuildDomain() (domain.UserNullable, error) {
 	return domain.UserNullable{

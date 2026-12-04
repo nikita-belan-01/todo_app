@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/nikita-belan-01/todo_app/config"
+	"github.com/nikita-belan-01/todo_app/docs"
 	"github.com/nikita-belan-01/todo_app/internal/core/delivery/http/middleware"
 	"github.com/nikita-belan-01/todo_app/internal/core/delivery/http/server"
 	"github.com/nikita-belan-01/todo_app/internal/core/repository/postgres/pool"
@@ -28,6 +29,11 @@ import (
 	"go.uber.org/zap"
 )
 
+// @title       Golang Todo API
+// @version     1.0
+// @description REST API for managing users and their tasks
+// @description Every endpoint returns errors in the same ErrorResponse format
+// @BasePath    /api/v1
 func main() {
 	var configPath string
 
@@ -106,6 +112,7 @@ func run(configPath string) error {
 	appLogger.Debug("initializing HTTP server")
 
 	httpServer := server.New(&conf.HTTPServer, appLogger,
+		middleware.CORS(conf.CORS.AllowedOrigins),
 		middleware.RequestID(),
 		middleware.Logger(appLogger.With(zap.String("component", "middleware"))),
 		middleware.Panic(),
@@ -119,6 +126,9 @@ func run(configPath string) error {
 
 	httpServer.RegisterAPIRouters(apiVersionRouter)
 	httpServer.RegisterRoutes(healthDeliveryHTTP.Routes()...)
+
+	docs.SwaggerInfo.BasePath = apiVersionRouter.BasePath()
+	httpServer.RegisterSwagger()
 
 	if err := httpServer.Run(ctx); err != nil {
 		return fmt.Errorf("run HTTP server: %w", err)

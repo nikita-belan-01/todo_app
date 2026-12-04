@@ -2,6 +2,7 @@ package server
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net"
@@ -10,6 +11,8 @@ import (
 	"github.com/nikita-belan-01/todo_app/config"
 	"github.com/nikita-belan-01/todo_app/internal/core/delivery/http/middleware"
 	"github.com/nikita-belan-01/todo_app/pkg/logger"
+	httpSwagger "github.com/swaggo/http-swagger/v2"
+	"github.com/swaggo/swag"
 	"go.uber.org/zap"
 )
 
@@ -82,13 +85,57 @@ func (s Server) Run(ctx context.Context) error {
 
 func (s *Server) RegisterAPIRouters(routers ...*ApiVersionRouter) {
 	for _, router := range routers {
-		prefix := fmt.Sprintf("/api/%s", router.apiVersion)
+		prefix := router.BasePath()
 
 		s.mux.Handle(
 			fmt.Sprintf("%s/", prefix),
 			http.StripPrefix(prefix, router),
 		)
 	}
+}
+
+func (s *Server) RegisterSwagger() {
+	const specPath = "/swagger/doc.json"
+
+	s.mux.HandleFunc("GET "+specPath, func(w http.ResponseWriter, r *http.Request) {
+		log := logger.FromContext(r.Context())
+
+		doc, err := servedSwaggerDoc()
+		if err != nil {
+			log.Error("read swagger doc", logger.ErrorField(err))
+			http.Error(w, "swagger spec is unavailable", http.StatusInternalServerError)
+
+			return
+		}
+
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusOK)
+
+		if _, err := w.Write(doc); err != nil {
+			log.Error("write swagger doc", logger.ErrorField(err))
+		}
+	})
+
+	s.mux.Handle("GET /swagger/", httpSwagger.Handler(
+		httpSwagger.URL(specPath),
+		httpSwagger.DefaultModelsExpandDepth(-1),
+	))
+}
+
+func servedSwaggerDoc() ([]byte, error) {
+	doc, err := swag.ReadDoc()
+	if err != nil {
+		return nil, err
+	}
+
+	var spec map[string]json.RawMessage
+	if err := json.Unmarshal([]byte(doc), &spec); err != nil {
+		return nil, fmt.Errorf("unmarshal swagger doc: %w", err)
+	}
+
+	delete(spec, "host")
+
+	return json.Marshal(spec)
 }
 
 func (s *Server) RegisterRoutes(routes ...Route) {
