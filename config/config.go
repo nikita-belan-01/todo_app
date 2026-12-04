@@ -9,6 +9,7 @@ import (
 type Config struct {
 	Logger     Logger
 	HTTPServer HTTPServer
+	CORS       CORS
 	Handler    Handler
 	Postgres   Postgres
 	LocalTime  string
@@ -29,6 +30,11 @@ func New(confPath string) (*Config, error) {
 		return nil, err
 	}
 
+	cors, err := newCORS()
+	if err != nil {
+		return nil, err
+	}
+
 	handler, err := newHandler()
 	if err != nil {
 		return nil, err
@@ -44,6 +50,7 @@ func New(confPath string) (*Config, error) {
 	return &Config{
 		Logger:     logger,
 		HTTPServer: httpServer,
+		CORS:       cors,
 		Handler:    handler,
 		Postgres:   postgres,
 		LocalTime:  localTime,

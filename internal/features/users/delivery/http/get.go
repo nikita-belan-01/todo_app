@@ -10,6 +10,17 @@ import (
 	"github.com/nikita-belan-01/todo_app/pkg/logger"
 )
 
+// @Summary     List users
+// @Description Returns a page of users.
+// @Tags        users
+// @Produce     json
+// @Param       page  query    int                    false "Page number" minimum(1) maximum(1000000) default(1)
+// @Param       limit query    int                    false "Page size"   minimum(1) maximum(100)     default(10)
+// @Success     200   {array}  userResponse           "Users"
+// @Failure     400   {object} response.ErrorResponse "Invalid pagination parameters"
+// @Failure     500   {object} response.ErrorResponse "Internal server error"
+// @Failure     503   {object} response.ErrorResponse "Service unavailable or request timed out"
+// @Router      /users [get]
 func (h UsersHTTPHandler) GetUsers(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithTimeout(r.Context(), h.config.RequestTimeout)
 	defer cancel()
@@ -34,6 +45,17 @@ func (h UsersHTTPHandler) GetUsers(w http.ResponseWriter, r *http.Request) {
 	responseHandler.JSONResponse(buildUsersResponse(data), http.StatusOK)
 }
 
+// @Summary     Get user
+// @Description Returns a user by ID.
+// @Tags        users
+// @Produce     json
+// @Param       user_id path     string                 true "User ID" Format(uuid)
+// @Success     200     {object} userResponse           "User"
+// @Failure     400     {object} response.ErrorResponse "Invalid user ID"
+// @Failure     404     {object} response.ErrorResponse "User not found"
+// @Failure     500     {object} response.ErrorResponse "Internal server error"
+// @Failure     503     {object} response.ErrorResponse "Service unavailable or request timed out"
+// @Router      /users/{user_id} [get]
 func (h *UsersHTTPHandler) GetUser(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithTimeout(r.Context(), h.config.RequestTimeout)
 	defer cancel()
