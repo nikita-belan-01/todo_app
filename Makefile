@@ -6,6 +6,8 @@ PG_SERVICE		:= todo-app-postgres
 SERVER			:= todo-app-server
 MIGRATE_SERVICE	:= todo-app-postgres-migrate
 FORWARD_SERVICE	:= port-forwarder
+REDIS_SERVICE	:= todo-app-redis
+REDIS_FORWARD_SERVICE	:= redis-port-forwarder
 
 PASSWORD_ENCODER	:= $(PROJECT_ROOT)/scripts/encode_db_password.sh
 
@@ -17,6 +19,7 @@ MIGRATE				:= $(DC) run --rm $(MIGRATE_SERVICE)
 .PHONY: guard-% check-postgres-env check-project-root-env check-postgres-password \
         migrate-create migrate-up migrate-down migrate-force-previous \
 		env-up env-stop env-cleanup env-port-forward env-port-close \
+		env-redis-port-forward env-redis-port-close \
 		app-run app-deploy app-logs ps
 
 guard-%:
@@ -82,16 +85,17 @@ migrate-force-previous: check-project-root-env check-postgres-env check-postgres
 	echo "Forcing to: $$previous"; \
 	$(MIGRATE) force "$$previous"
 
-env-up: check-project-root-env check-postgres-env check-postgres-password
-	@$(DC) up -d $(PG_SERVICE)
+env-up: check-project-root-env check-postgres-env check-postgres-password guard-REDIS_PASSWORD
+	@$(DC) up -d $(PG_SERVICE) $(REDIS_SERVICE)
 
 env-stop:
-	@$(DC) stop $(PG_SERVICE) $(FORWARD_SERVICE)
+	@$(DC) stop $(PG_SERVICE) $(FORWARD_SERVICE) $(REDIS_SERVICE) $(REDIS_FORWARD_SERVICE)
 
 env-cleanup: check-project-root-env
 	@read -p "Erase the volume? There is a risk of data loss [y/N]: " ans; \
 	case "$$ans" in \
-		[yY]) $(DC) rm -sf $(PG_SERVICE) $(FORWARD_SERVICE) && rm -rf $(PROJECT_ROOT)/out/pgdata ;; \
+		[yY]) $(DC) rm -sf $(PG_SERVICE) $(FORWARD_SERVICE) $(REDIS_SERVICE) $(REDIS_FORWARD_SERVICE) && \
+			rm -rf $(PROJECT_ROOT)/out/pgdata $(PROJECT_ROOT)/out/redis_data ;; \
 		*) echo "Aborted" ;; \
 	esac
 
@@ -116,6 +120,15 @@ env-port-forward: check-postgres-env
 
 env-port-close:
 	@$(DC) stop $(FORWARD_SERVICE)
+
+env-redis-port-forward: guard-REDIS_PASSWORD
+	@$(DC) up -d --wait $(REDIS_FORWARD_SERVICE) || { \
+		echo "Error: redis-port-forwarder failed to become healthy — check 'docker compose logs $(REDIS_FORWARD_SERVICE)'"; \
+		exit 1; \
+	}
+
+env-redis-port-close:
+	@$(DC) stop $(REDIS_FORWARD_SERVICE)
 
 app-run: check-project-root-env
 	@export LOG_DIR=$(PROJECT_ROOT)/out/logs && \
