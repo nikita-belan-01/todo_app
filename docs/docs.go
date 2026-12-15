@@ -413,6 +413,13 @@ const docTemplate = `{
                         "description": "Page size",
                         "name": "limit",
                         "in": "query"
+                    },
+                    {
+                        "minimum": 0,
+                        "type": "integer",
+                        "description": "Number of users to skip. Overrides page.",
+                        "name": "offset",
+                        "in": "query"
                     }
                 ],
                 "responses": {

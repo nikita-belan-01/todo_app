@@ -507,6 +507,11 @@ paths:
         minimum: 1
         name: limit
         type: integer
+      - description: Number of users to skip. Overrides page.
+        in: query
+        minimum: 0
+        name: offset
+        type: integer
       produces:
       - application/json
       responses:

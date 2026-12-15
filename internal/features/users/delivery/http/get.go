@@ -16,6 +16,7 @@ import (
 // @Produce     json
 // @Param       page  query    int                    false "Page number" minimum(1) maximum(1000000) default(1)
 // @Param       limit query    int                    false "Page size"   minimum(1) maximum(100)     default(10)
+// @Param       offset query   int                    false "Number of users to skip. Overrides page." minimum(0)
 // @Success     200   {array}  userResponse           "Users"
 // @Failure     400   {object} response.ErrorResponse "Invalid pagination parameters"
 // @Failure     500   {object} response.ErrorResponse "Internal server error"

@@ -11,6 +11,9 @@ import (
 
 func (r UsersRepository) GetUsers(ctx context.Context, pagination *domain.Pagination) ([]domain.User, error) {
 	offset := utils.CalculateOffset(pagination.Page, pagination.Limit)
+	if pagination.Offset != nil {
+		offset = *pagination.Offset
+	}
 
 	rows, err := r.pool.Query(
 		ctx,

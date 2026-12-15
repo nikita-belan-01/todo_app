@@ -16,7 +16,7 @@ var (
 		http.MethodOptions,
 	}, ", ")
 
-	corsAllowedHeaders = strings.Join([]string{"Content-Type", requestIDHeader}, ", ")
+	corsAllowedHeaders = strings.Join([]string{"Content-Type", "Authorization", requestIDHeader}, ", ")
 	corsExposedHeaders = strings.Join([]string{"Location", requestIDHeader}, ", ")
 
 	corsMaxAge = strconv.Itoa(int((10 * time.Minute).Seconds()))
