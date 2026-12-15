@@ -13,7 +13,6 @@ func (r *TasksRepository) CreateTask(ctx context.Context, task *domain.Task) (uu
 		return uuid.Nil, err
 	}
 
-	r.refreshTask(ctx, id)
 	r.invalidateTasks(ctx, task.UserID, nil)
 
 	return id, nil

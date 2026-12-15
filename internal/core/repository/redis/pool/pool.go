@@ -15,6 +15,8 @@ type Pool interface {
 	Del(ctx context.Context, keys ...string) error
 	HGet(ctx context.Context, key, field string) ([]byte, error)
 	HSet(ctx context.Context, key, field string, value any, ttl time.Duration) error
+	FillCache(ctx context.Context, key, field string, load func() ([]byte, error)) error
+	Invalidate(ctx context.Context, keys ...string) error
 	TTL() time.Duration
 	Close() error
 }

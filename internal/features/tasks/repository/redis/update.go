@@ -2,6 +2,7 @@ package redis
 
 import (
 	"context"
+	"errors"
 
 	"github.com/nikita-belan-01/todo_app/internal/core/domain"
 )
@@ -9,13 +10,14 @@ import (
 func (r *TasksRepository) UpdateTask(ctx context.Context, task *domain.Task) (int, error) {
 	version, err := r.mainRepository.UpdateTask(ctx, task)
 	if err != nil {
-		r.invalidateTasks(ctx, task.UserID, &task.ID)
+		if errors.Is(err, domain.ErrVersionConflict) || errors.Is(err, domain.ErrTaskNotFound) {
+			r.invalidateTasks(ctx, task.UserID, &task.ID)
+		}
 
 		return 0, err
 	}
 
-	r.refreshTask(ctx, task.ID)
-	r.invalidateTasks(ctx, task.UserID, nil)
+	r.invalidateTasks(ctx, task.UserID, &task.ID)
 
 	return version, nil
 }

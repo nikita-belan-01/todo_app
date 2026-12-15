@@ -64,6 +64,56 @@ func (p *Pool) SetNX(ctx context.Context, key string, value any, ttl time.Durati
 	return mapError(p.client.SetNX(ctx, key, value, ttl).Err())
 }
 
+func (p *Pool) FillCache(
+	ctx context.Context,
+	key, field string,
+	load func() ([]byte, error),
+) error {
+	err := p.client.Watch(ctx, func(tx *redis.Tx) error {
+		data, err := load()
+		if err != nil {
+			return err
+		}
+
+		_, err = tx.TxPipelined(ctx, func(pipe redis.Pipeliner) error {
+			if field == "" {
+				pipe.SetNX(ctx, key, data, p.ttl)
+			} else {
+				pipe.HSet(ctx, key, field, data)
+				pipe.HExpire(ctx, key, p.ttl, field)
+			}
+
+			return nil
+		})
+
+		return err
+	}, key)
+	if errors.Is(err, redis.TxFailedErr) {
+		return nil
+	}
+
+	return mapError(err)
+}
+
+func (p *Pool) Invalidate(ctx context.Context, keys ...string) error {
+	if len(keys) == 0 {
+		return nil
+	}
+
+	if _, err := p.client.TxPipelined(ctx, func(pipe redis.Pipeliner) error {
+		for _, key := range keys {
+			pipe.Set(ctx, key, "", 0)
+		}
+		pipe.Del(ctx, keys...)
+
+		return nil
+	}); err != nil {
+		return mapError(err)
+	}
+
+	return nil
+}
+
 func (p *Pool) Del(ctx context.Context, keys ...string) error {
 	if len(keys) == 0 {
 		return nil
