@@ -10,6 +10,7 @@ import (
 	"github.com/nikita-belan-01/todo_app/config"
 	"github.com/nikita-belan-01/todo_app/internal/core/delivery/http/middleware"
 	"github.com/nikita-belan-01/todo_app/pkg/logger"
+	httpSwagger "github.com/swaggo/http-swagger/v2"
 	"go.uber.org/zap"
 )
 
@@ -82,13 +83,20 @@ func (s Server) Run(ctx context.Context) error {
 
 func (s *Server) RegisterAPIRouters(routers ...*ApiVersionRouter) {
 	for _, router := range routers {
-		prefix := fmt.Sprintf("/api/%s", router.apiVersion)
+		prefix := router.BasePath()
 
 		s.mux.Handle(
 			fmt.Sprintf("%s/", prefix),
 			http.StripPrefix(prefix, router),
 		)
 	}
+}
+
+func (s *Server) RegisterSwagger() {
+	s.mux.Handle("GET /swagger/", httpSwagger.Handler(
+		httpSwagger.URL("/swagger/doc.json"),
+		httpSwagger.DefaultModelsExpandDepth(-1),
+	))
 }
 
 func (s *Server) RegisterRoutes(routes ...Route) {

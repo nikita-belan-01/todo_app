@@ -10,6 +10,17 @@ import (
 	"github.com/nikita-belan-01/todo_app/pkg/logger"
 )
 
+// @Summary     Delete user
+// @Description Deletes a user by ID.
+// @Tags        users
+// @Produce     json
+// @Param       user_id path     string                 true "User ID" Format(uuid)
+// @Success     204     "User deleted"
+// @Failure     400     {object} response.ErrorResponse "Invalid user ID"
+// @Failure     404     {object} response.ErrorResponse "User not found"
+// @Failure     500     {object} response.ErrorResponse "Internal server error"
+// @Failure     503     {object} response.ErrorResponse "Service unavailable or request timed out"
+// @Router      /users/{user_id} [delete]
 func (h *UsersHTTPHandler) DeleteUser(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithTimeout(r.Context(), h.config.RequestTimeout)
 	defer cancel()

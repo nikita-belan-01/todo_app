@@ -11,6 +11,22 @@ import (
 	"github.com/nikita-belan-01/todo_app/pkg/logger"
 )
 
+// @Summary     Patch task
+// @Description Updates only the fields present in the body. The version field is required: it is the current task version used for optimistic locking.
+// @Description A stale version results in 409. Only description accepts null, which clears it.
+// @Tags        tasks
+// @Accept      json
+// @Produce     json
+// @Param       task_id path     string                 true "Task ID" Format(uuid)
+// @Param       request body     patchTaskRequest       true "Fields to change and the current version"
+// @Success     200     {object} taskPatchResponse      "Task ID and new version"
+// @Failure     400     {object} response.ErrorResponse "Invalid task ID or request body"
+// @Failure     404     {object} response.ErrorResponse "Task not found"
+// @Failure     409     {object} response.ErrorResponse "Version conflict"
+// @Failure     413     {object} response.ErrorResponse "Request body too large"
+// @Failure     500     {object} response.ErrorResponse "Internal server error"
+// @Failure     503     {object} response.ErrorResponse "Service unavailable or request timed out"
+// @Router      /tasks/{task_id} [patch]
 func (h TasksHTTPHandler) PatchTask(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithTimeout(r.Context(), h.config.RequestTimeout)
 	defer cancel()

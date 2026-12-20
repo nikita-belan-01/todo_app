@@ -11,6 +11,22 @@ import (
 	"github.com/nikita-belan-01/todo_app/pkg/logger"
 )
 
+// @Summary     Patch user
+// @Description Updates only the fields present in the body. The version field is required: it is the current user version used for optimistic locking.
+// @Description A stale version results in 409. Fields cannot be set to null.
+// @Tags        users
+// @Accept      json
+// @Produce     json
+// @Param       user_id path     string                 true "User ID" Format(uuid)
+// @Param       request body     patchUserRequest       true "Fields to change and the current version"
+// @Success     200     {object} userPatchResponse      "User ID and new version"
+// @Failure     400     {object} response.ErrorResponse "Invalid user ID or request body"
+// @Failure     404     {object} response.ErrorResponse "User not found"
+// @Failure     409     {object} response.ErrorResponse "Version conflict or phone number already exists"
+// @Failure     413     {object} response.ErrorResponse "Request body too large"
+// @Failure     500     {object} response.ErrorResponse "Internal server error"
+// @Failure     503     {object} response.ErrorResponse "Service unavailable or request timed out"
+// @Router      /users/{user_id} [patch]
 func (h UsersHTTPHandler) PatchUser(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithTimeout(r.Context(), h.config.RequestTimeout)
 	defer cancel()

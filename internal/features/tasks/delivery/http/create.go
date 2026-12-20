@@ -11,6 +11,20 @@ import (
 	"github.com/nikita-belan-01/todo_app/pkg/logger"
 )
 
+// @Summary     Create task
+// @Description Creates a new task for an existing user.
+// @Tags        tasks
+// @Accept      json
+// @Produce     json
+// @Param       request body     createTaskRequest      true "New task data"
+// @Success     201     {object} taskIDResponse         "Created task ID"
+// @Header      201     {string} Location               "URL of the created task"
+// @Failure     400     {object} response.ErrorResponse "Invalid request body"
+// @Failure     413     {object} response.ErrorResponse "Request body too large"
+// @Failure     422     {object} response.ErrorResponse "Referenced user does not exist"
+// @Failure     500     {object} response.ErrorResponse "Internal server error"
+// @Failure     503     {object} response.ErrorResponse "Service unavailable or request timed out"
+// @Router      /tasks [post]
 func (h TasksHTTPHandler) CreateTask(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithTimeout(r.Context(), h.config.RequestTimeout)
 	defer cancel()

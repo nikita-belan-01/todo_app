@@ -21,6 +21,10 @@ func NewApiVersionRouter(apiVersion ApiVersion) *ApiVersionRouter {
 	}
 }
 
+func (r *ApiVersionRouter) BasePath() string {
+	return "/api/" + string(r.apiVersion)
+}
+
 func (r *ApiVersionRouter) RegisterRoutes(routes ...Route) {
 	for _, route := range routes {
 		pattern := fmt.Sprintf("%s %s", route.Method, route.Path)

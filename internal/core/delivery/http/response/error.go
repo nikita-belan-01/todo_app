@@ -21,5 +21,5 @@ var statusByKind = map[domain.Kind]int{
 	domain.KindTooLarge:        http.StatusRequestEntityTooLarge}
 
 func (h HTTPResponseHandler) errorResponse(statusCode int, msg string, problems []domain.Problem) {
-	h.JSONResponse(errorBody{Message: msg, Problems: buildProblems(problems)}, statusCode)
+	h.JSONResponse(ErrorResponse{Message: msg, Problems: buildProblems(problems)}, statusCode)
 }

@@ -13,8 +13,9 @@ import (
 var ErrInvalidQueryParam = errors.New("invalid query parameter")
 
 const (
-	pageQueryKey  = "page"
-	limitQueryKey = "limit"
+	pageQueryKey   = "page"
+	limitQueryKey  = "limit"
+	offsetQueryKey = "offset"
 )
 
 func GetIntQueryParam(r *http.Request, key string, defaultValue int) (int, error) {
@@ -71,24 +72,26 @@ func GetUUIDQueryParam(r *http.Request, key string) (*uuid.UUID, error) {
 func GetPagination(r *http.Request) (domain.Pagination, error) {
 	var v domain.Validation
 
-	page, err := GetIntQueryParam(r, pageQueryKey, domain.PageDefaultValue)
-	if err != nil {
+	pagination := domain.Pagination{Page: domain.PageDefaultValue}
+	if r.URL.Query().Has(offsetQueryKey) {
+		offset, err := GetIntQueryParam(r, offsetQueryKey, 0)
+		v.Add(offsetQueryKey, err)
+		pagination.Offset = &offset
+	} else {
+		page, err := GetIntQueryParam(r, pageQueryKey, domain.PageDefaultValue)
 		v.Add(pageQueryKey, err)
+		pagination.Page = page
 	}
 
 	limit, err := GetIntQueryParam(r, limitQueryKey, domain.LimitDefaultValue)
-	if err != nil {
-		v.Add(limitQueryKey, err)
-	}
+	v.Add(limitQueryKey, err)
+	pagination.Limit = limit
 
 	if err := v.Err(); err != nil {
 		return domain.Pagination{}, err
 	}
 
-	return domain.Pagination{
-		Page:  page,
-		Limit: limit,
-	}, nil
+	return pagination, nil
 }
 
 func RejectQueryParams(r *http.Request, message string) error {

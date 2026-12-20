@@ -5,8 +5,9 @@ import (
 )
 
 type Pagination struct {
-	Page  int
-	Limit int
+	Page   int
+	Limit  int
+	Offset *int
 }
 
 type PaginationError struct {
@@ -47,6 +48,10 @@ func (p Pagination) Validate() error {
 
 	for _, err := range p.validate() {
 		v.Add(err.field, err)
+	}
+
+	if p.Offset != nil && *p.Offset < 0 {
+		v.AddWithCause("offset", ErrInvalidPagination, "must be greater than or equal to 0")
 	}
 
 	return v.Err()

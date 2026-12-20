@@ -12,10 +12,10 @@ import (
 )
 
 type createTaskRequest struct {
-	UserID      string  `json:"user_id"`
-	Title       string  `json:"title"`
-	Description *string `json:"description"`
-}
+	UserID      string  `json:"user_id" format:"uuid" example:"0b6f3c2e-9f4a-4d1e-8c3b-2a7d5e9f1c40"`
+	Title       string  `json:"title" example:"Buy groceries" minLength:"3" maxLength:"100"`
+	Description *string `json:"description" example:"Milk, bread and eggs" minLength:"3" maxLength:"1000" extensions:"x-nullable"`
+} // @name CreateTaskRequest
 
 func (r createTaskRequest) BuildDomain() (domain.Task, error) {
 	var v domain.Validation
@@ -37,15 +37,15 @@ func (r createTaskRequest) BuildDomain() (domain.Task, error) {
 }
 
 type taskIDResponse struct {
-	ID uuid.UUID `json:"id"`
-}
+	ID uuid.UUID `json:"id" swaggertype:"string" format:"uuid" example:"5d1c9a7e-3b2f-4e8a-9c6d-1f0e2b3a4c5d"`
+} // @name TaskIDResponse
 
 type searchTasksRequest struct {
-	UserIDs     []string `json:"user_ids"`
-	Page        *int     `json:"page"`
-	Limit       *int     `json:"limit"`
-	IsCompleted *bool    `json:"is_completed"`
-}
+	UserIDs     []string `json:"user_ids" maxItems:"100" example:"0b6f3c2e-9f4a-4d1e-8c3b-2a7d5e9f1c40"`
+	Page        *int     `json:"page" minimum:"1" maximum:"1000000" default:"1" example:"1"`
+	Limit       *int     `json:"limit" minimum:"1" maximum:"100" default:"10" example:"10"`
+	IsCompleted *bool    `json:"is_completed" example:"false"`
+} // @name SearchTasksRequest
 
 func (r searchTasksRequest) BuildDomain() (domain.TasksFilter, error) {
 	var (
@@ -97,15 +97,15 @@ func (r searchTasksRequest) BuildDomain() (domain.TasksFilter, error) {
 }
 
 type taskResponse struct {
-	ID          uuid.UUID  `json:"id"`
-	UserID      uuid.UUID  `json:"user_id"`
-	Title       string     `json:"title"`
-	Description *string    `json:"description"`
-	CreatedAt   time.Time  `json:"created_at"`
-	Completed   bool       `json:"completed"`
-	CompletedAt *time.Time `json:"completed_at"`
-	Version     int        `json:"version"`
-}
+	ID          uuid.UUID  `json:"id" swaggertype:"string" format:"uuid" example:"5d1c9a7e-3b2f-4e8a-9c6d-1f0e2b3a4c5d"`
+	UserID      uuid.UUID  `json:"user_id" swaggertype:"string" format:"uuid" example:"0b6f3c2e-9f4a-4d1e-8c3b-2a7d5e9f1c40"`
+	Title       string     `json:"title" example:"Buy groceries"`
+	Description *string    `json:"description" example:"Milk, bread and eggs" extensions:"x-nullable"`
+	CreatedAt   time.Time  `json:"created_at" example:"2026-11-27T10:00:00Z"`
+	Completed   bool       `json:"completed" example:"true"`
+	CompletedAt *time.Time `json:"completed_at" example:"2026-11-27T12:30:00Z" extensions:"x-nullable"`
+	Version     int        `json:"version" example:"2"`
+} // @name TaskResponse
 
 func buildTaskResponse(task *domain.Task) taskResponse {
 	return taskResponse{
@@ -130,11 +130,11 @@ func buildTasksResponse(tasks []domain.Task) []taskResponse {
 }
 
 type patchTaskRequest struct {
-	Version     int                    `json:"version"`
-	Title       types.Nullable[string] `json:"title"`
-	Description types.Nullable[string] `json:"description"`
-	Completed   types.Nullable[bool]   `json:"completed"`
-}
+	Version     int                    `json:"version" example:"1" minimum:"1"`
+	Title       types.Nullable[string] `json:"title" swaggertype:"string" example:"Buy groceries and fruit" minLength:"3" maxLength:"100"`
+	Description types.Nullable[string] `json:"description" swaggertype:"string" example:"Milk, bread, eggs and apples" minLength:"3" maxLength:"1000" extensions:"x-nullable"`
+	Completed   types.Nullable[bool]   `json:"completed" swaggertype:"boolean" example:"true"`
+} // @name PatchTaskRequest
 
 func (r patchTaskRequest) BuildDomain() (domain.TaskNullable, error) {
 	return domain.TaskNullable{
@@ -146,6 +146,6 @@ func (r patchTaskRequest) BuildDomain() (domain.TaskNullable, error) {
 }
 
 type taskPatchResponse struct {
-	ID      uuid.UUID `json:"id"`
-	Version int       `json:"version"`
-}
+	ID      uuid.UUID `json:"id" swaggertype:"string" format:"uuid" example:"5d1c9a7e-3b2f-4e8a-9c6d-1f0e2b3a4c5d"`
+	Version int       `json:"version" example:"2"`
+} // @name TaskPatchResponse
