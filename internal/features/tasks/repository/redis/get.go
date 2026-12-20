@@ -15,6 +15,10 @@ func (r *TasksRepository) GetTask(ctx context.Context, taskID uuid.UUID) (*domai
 		return task, nil
 	}
 
+	return r.loadTask(ctx, taskID)
+}
+
+func (r *TasksRepository) loadTask(ctx context.Context, taskID uuid.UUID) (*domain.Task, error) {
 	var (
 		task    *domain.Task
 		readErr error
