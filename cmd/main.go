@@ -14,12 +14,14 @@ import (
 	"github.com/nikita-belan-01/todo_app/internal/core/delivery/http/middleware"
 	"github.com/nikita-belan-01/todo_app/internal/core/delivery/http/server"
 	"github.com/nikita-belan-01/todo_app/internal/core/repository/postgres/pool"
+	redis_pool "github.com/nikita-belan-01/todo_app/internal/core/repository/redis/pool/goredis"
 	health_delivery_http "github.com/nikita-belan-01/todo_app/internal/features/health/delivery/http"
 	statistics_delivery_http "github.com/nikita-belan-01/todo_app/internal/features/statistics/delivery/http"
 	statistics_postgres "github.com/nikita-belan-01/todo_app/internal/features/statistics/repository/postgres"
 	statistics_service "github.com/nikita-belan-01/todo_app/internal/features/statistics/service"
 	tasks_delivery_http "github.com/nikita-belan-01/todo_app/internal/features/tasks/delivery/http"
 	tasks_postgres "github.com/nikita-belan-01/todo_app/internal/features/tasks/repository/postgres"
+	tasks_redis "github.com/nikita-belan-01/todo_app/internal/features/tasks/repository/redis"
 	tasks_service "github.com/nikita-belan-01/todo_app/internal/features/tasks/service"
 	users_delivery_http "github.com/nikita-belan-01/todo_app/internal/features/users/delivery/http"
 	users_postgres "github.com/nikita-belan-01/todo_app/internal/features/users/repository/postgres"
@@ -81,6 +83,21 @@ func run(configPath string) error {
 	}
 	defer pool.Close()
 
+	appLogger.Debug("initializing redis connection pool")
+
+	redisCtx, redisCancel := context.WithTimeout(ctx, conf.Redis.PingTimeout)
+	defer redisCancel()
+
+	redisPool, err := redis_pool.NewPool(redisCtx, &conf.Redis)
+	if err != nil {
+		return fmt.Errorf("init redis pool: %w", err)
+	}
+	defer func() {
+		if err := redisPool.Close(); err != nil {
+			appLogger.Error("close redis pool", logger.ErrorField(err))
+		}
+	}()
+
 	appLogger.Debug("initializing features", zap.String("feature", "users"))
 
 	usersRepository := users_postgres.NewUsersRepository(pool)
@@ -90,7 +107,8 @@ func run(configPath string) error {
 	appLogger.Debug("initializing features", zap.String("feature", "tasks"))
 
 	tasksRepository := tasks_postgres.NewTasksRepository(pool)
-	tasksService := tasks_service.NewTasksService(tasksRepository)
+	tasksCachedRepository := tasks_redis.NewTasksRepository(redisPool, tasksRepository)
+	tasksService := tasks_service.NewTasksService(tasksCachedRepository)
 	tasksDeliveryHTTP := tasks_delivery_http.NewTasksHTTPHandler(&conf.Handler, tasksService)
 
 	appLogger.Debug("initializing features", zap.String("feature", "statistics"))

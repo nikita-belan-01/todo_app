@@ -11,6 +11,7 @@ type Config struct {
 	HTTPServer HTTPServer
 	Handler    Handler
 	Postgres   Postgres
+	Redis      Redis
 	LocalTime  string
 }
 
@@ -39,6 +40,11 @@ func New(confPath string) (*Config, error) {
 		return nil, err
 	}
 
+	redis, err := newRedis()
+	if err != nil {
+		return nil, err
+	}
+
 	localTime := default_env.GetString("LOCAL_TIME", "UTC")
 
 	return &Config{
@@ -46,6 +52,7 @@ func New(confPath string) (*Config, error) {
 		HTTPServer: httpServer,
 		Handler:    handler,
 		Postgres:   postgres,
+		Redis:      redis,
 		LocalTime:  localTime,
 	}, nil
 }
