@@ -23,7 +23,7 @@ type HTTPServer struct {
 }
 
 func newHTTPServer() (HTTPServer, error) {
-	port, err := default_env.GetNumber("HTTP_SERVER_PORT", 8080)
+	port, err := default_env.GetNumber("HTTP_SERVER_PORT", 5050)
 	if err != nil {
 		return HTTPServer{}, err
 	}

@@ -33,6 +33,7 @@ import (
 // @version     1.0
 // @description REST API for managing users and their tasks
 // @description Every endpoint returns errors in the same ErrorResponse format
+// @host        127.0.0.1:5050
 // @BasePath    /api/v1
 func main() {
 	var configPath string
