@@ -1,8 +1,8 @@
 services:
   todo-app-server:
     build:
-      context: ${PROJECT_ROOT}
-      dockerfile: ${PROJECT_ROOT}/Dockerfile
+      context: ${PROJECT_ROOT:-.}
+      dockerfile: Dockerfile
     container_name: todo-app-server
     environment:
       - LOCAL_TIME=${LOCAL_TIME:?LOCAL_TIME is not set}
@@ -55,7 +55,7 @@ services:
     secrets:
       - postgres_password
     volumes:
-      - ${PROJECT_ROOT:?PROJECT_ROOT is not set}/out/pgdata:/var/lib/postgresql
+      - ${PROJECT_ROOT:-.}/out/pgdata:/var/lib/postgresql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
       interval: 30s
@@ -88,7 +88,7 @@ services:
     secrets:
       - postgres_password
     volumes:
-      - ${PROJECT_ROOT:?PROJECT_ROOT is not set}/migrations:/migrations
+      - ${PROJECT_ROOT:-.}/migrations:/migrations
       - ./scripts/encode_db_password.sh:/scripts/encode_db_password.sh:ro
     depends_on:
       todo-app-postgres:
@@ -123,7 +123,7 @@ services:
     network_mode: none
     working_dir: /code
     volumes:
-      - ${PROJECT_ROOT:?PROJECT_ROOT is not set}:/code
+      - ${PROJECT_ROOT:-.}:/code
 
 volumes:
   todo-app-logs:

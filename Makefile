@@ -8,7 +8,8 @@ MIGRATE_SERVICE	:= todo-app-postgres-migrate
 FORWARD_SERVICE	:= port-forwarder
 SWAG_SERVICE	:= swag
 
-PASSWORD_ENCODER	:= $(PROJECT_ROOT)/scripts/encode_db_password.sh
+PROJECT_DIR			:= $(or $(strip $(PROJECT_ROOT)),.)
+PASSWORD_ENCODER	:= $(PROJECT_DIR)/scripts/encode_db_password.sh
 
 DATABASE_PASSWORD	:= $(shell $(PASSWORD_ENCODER) $(POSTGRES_PASSWORD_FILE))
 DATABASE_URL		:= postgresql://$(POSTGRES_USER):$(DATABASE_PASSWORD)@$(PG_SERVICE):5432/$(POSTGRES_DB)?sslmode=disable
@@ -118,12 +119,13 @@ env-port-forward: check-postgres-env
 env-port-close:
 	@$(DC) stop $(FORWARD_SERVICE)
 
-app-run: check-project-root-env
-	@export LOG_DIR=$(PROJECT_ROOT)/out/logs && \
+app-run:
+	@PROJECT_ROOT="$$(cd "$(PROJECT_DIR)" && pwd -P)" && \
+	export PROJECT_ROOT LOG_DIR="$$PROJECT_ROOT/out/logs" && \
 	go mod tidy && \
 	go run cmd/main.go -c .env
 
-app-deploy: check-project-root-env check-postgres-env check-postgres-password
+app-deploy: check-postgres-env check-postgres-password
 		@docker compose up -d --build --wait $(SERVER)
 
 app-logs:
