@@ -25,6 +25,9 @@ import (
 	users_delivery_http "github.com/nikita-belan-01/todo_app/internal/features/users/delivery/http"
 	users_postgres "github.com/nikita-belan-01/todo_app/internal/features/users/repository/postgres"
 	users_service "github.com/nikita-belan-01/todo_app/internal/features/users/service"
+	web_delivery_http "github.com/nikita-belan-01/todo_app/internal/features/web/delivery/http"
+	web_fs "github.com/nikita-belan-01/todo_app/internal/features/web/repository/fs"
+	web_service "github.com/nikita-belan-01/todo_app/internal/features/web/service"
 	"github.com/nikita-belan-01/todo_app/pkg/logger"
 	"go.uber.org/zap"
 )
@@ -109,6 +112,7 @@ func run(configPath string) error {
 	appLogger.Debug("initializing features", zap.String("feature", "health"))
 
 	healthDeliveryHTTP := health_delivery_http.NewHTTPHealthHandler(&conf.Handler, pool)
+	webDeliveryHTTP := web_delivery_http.New(web_service.New(web_fs.Repository{}, conf.ProjectRoot))
 
 	appLogger.Debug("initializing HTTP server")
 
@@ -127,6 +131,7 @@ func run(configPath string) error {
 
 	httpServer.RegisterAPIRouters(apiVersionRouter)
 	httpServer.RegisterRoutes(healthDeliveryHTTP.Routes()...)
+	httpServer.RegisterRoutes(webDeliveryHTTP.Routes()...)
 
 	docs.SwaggerInfo.BasePath = apiVersionRouter.BasePath()
 	httpServer.RegisterSwagger()

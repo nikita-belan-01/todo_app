@@ -22,7 +22,8 @@ func (r UsersRepository) GetUsers(ctx context.Context, pagination *domain.Pagina
 				name, 
 				surname, 
 				phone_number,
-				version 
+				version,
+				created_at
 		FROM todo_app.users
 		ORDER BY created_at, id
 		LIMIT $1
@@ -43,7 +44,8 @@ func (r UsersRepository) GetUsers(ctx context.Context, pagination *domain.Pagina
 			&user.Name,
 			&user.Surname,
 			&user.PhoneNumber,
-			&user.Version); err != nil {
+			&user.Version,
+			&user.CreatedAt); err != nil {
 			return nil, fmt.Errorf("scan row: %w", utils.TranslateError(err))
 		}
 		users = append(users, user)
@@ -65,14 +67,16 @@ func (r UsersRepository) GetUser(ctx context.Context, userID uuid.UUID) (*domain
 				name, 
 				surname, 
 				phone_number, 
-				version
+				version,
+				created_at
 		FROM todo_app.users
 		WHERE id = $1`, userID).
 		Scan(
 			&user.Name,
 			&user.Surname,
 			&user.PhoneNumber,
-			&user.Version); err != nil {
+			&user.Version,
+			&user.CreatedAt); err != nil {
 		if utils.IsNoRows(err) {
 			return nil, domain.NewNotFoundError(domain.ErrUserNotFound)
 		}

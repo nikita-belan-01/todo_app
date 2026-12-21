@@ -9,37 +9,27 @@
     "host": "127.0.0.1:5050",
     "basePath": "/api/v1",
     "paths": {
-        "/statistics": {
-            "get": {
-                "description": "Aggregates tasks created within [from, to], both dates inclusive, in the server time zone.\nWithout filters, all tasks of all users are counted.\ntasks_completed_rate is a percentage and is null when no tasks match.\ntasks_average_completion_time is a Go duration string and is null when no tasks are completed.",
+        "/statistics/search": {
+            "post": {
+                "description": "Aggregates tasks created within [from, to], both dates inclusive, in the server time zone.\nWithout filters, all tasks of all users are counted. The body may be omitted. Query parameters are rejected.\ntasks_completed_rate is a percentage and is null when no tasks match.\ntasks_average_completion_time is a Go duration string and is null when no tasks are completed.",
+                "consumes": [
+                    "application/json"
+                ],
                 "produces": [
                     "application/json"
                 ],
                 "tags": [
                     "statistics"
                 ],
-                "summary": "Get task statistics",
+                "summary": "Search task statistics",
                 "parameters": [
                     {
-                        "type": "string",
-                        "format": "uuid",
-                        "description": "Count only tasks of this user",
-                        "name": "user_id",
-                        "in": "query"
-                    },
-                    {
-                        "type": "string",
-                        "format": "date",
-                        "description": "Interval start, YYYY-MM-DD",
-                        "name": "from",
-                        "in": "query"
-                    },
-                    {
-                        "type": "string",
-                        "format": "date",
-                        "description": "Interval end, YYYY-MM-DD",
-                        "name": "to",
-                        "in": "query"
+                        "description": "User and date filters",
+                        "name": "request",
+                        "in": "body",
+                        "schema": {
+                            "$ref": "#/definitions/SearchStatisticsRequest"
+                        }
                     }
                 ],
                 "responses": {
@@ -51,6 +41,12 @@
                     },
                     "400": {
                         "description": "Invalid filter parameters",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "413": {
+                        "description": "Request body too large",
                         "schema": {
                             "$ref": "#/definitions/ErrorResponse"
                         }
@@ -831,6 +827,32 @@
                 }
             }
         },
+        "SearchStatisticsRequest": {
+            "type": "object",
+            "properties": {
+                "from": {
+                    "type": "string",
+                    "format": "date",
+                    "example": "2026-12-01"
+                },
+                "to": {
+                    "type": "string",
+                    "format": "date",
+                    "example": "2026-12-20"
+                },
+                "user_ids": {
+                    "type": "array",
+                    "maxItems": 100,
+                    "minItems": 1,
+                    "items": {
+                        "type": "string"
+                    },
+                    "example": [
+                        "0b6f3c2e-9f4a-4d1e-8c3b-2a7d5e9f1c40"
+                    ]
+                }
+            }
+        },
         "SearchTasksRequest": {
             "type": "object",
             "properties": {
@@ -978,6 +1000,10 @@
         "UserResponse": {
             "type": "object",
             "properties": {
+                "created_at": {
+                    "type": "string",
+                    "example": "2026-11-27T10:00:00Z"
+                },
                 "id": {
                     "type": "string",
                     "format": "uuid",

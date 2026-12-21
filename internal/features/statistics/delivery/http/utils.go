@@ -1,43 +1,42 @@
 package http
 
 import (
-	"net/http"
+	"time"
 
-	"github.com/nikita-belan-01/todo_app/internal/core/delivery/http/utils"
+	"github.com/google/uuid"
 	"github.com/nikita-belan-01/todo_app/internal/core/domain"
 )
 
-func getStatisticsFilter(r *http.Request) (*domain.StatisticsFilter, error) {
-	const (
-		userIDQueryKey = "user_id"
-		fromQueryKey   = "from"
-		toQueryKey     = "to"
-	)
-
-	var v domain.Validation
-
-	userID, err := utils.GetUUIDQueryParam(r, userIDQueryKey)
+func parseStatisticsDate(value, field string, v *domain.Validation) *time.Time {
+	if value == "" {
+		return nil
+	}
+	date, err := time.ParseInLocation(time.DateOnly, value, time.Local)
 	if err != nil {
-		v.Add(userIDQueryKey, err)
+		v.AddWithCause(field, domain.ErrInvalidDateRange, "invalid format, expected a date in YYYY-MM-DD format")
+		return nil
+	}
+	return &date
+}
+
+func parseStatisticsUserIDs(values []string, v *domain.Validation) uuid.UUIDs {
+	if values == nil {
+		return nil
 	}
 
-	from, err := utils.GetDateQueryParam(r, fromQueryKey)
-	if err != nil {
-		v.Add(fromQueryKey, err)
+	if len(values) > domain.UserIDsMaxCount {
+		v.AddWithCause("user_ids", domain.ErrTooManyUserIDs, "must contain at most %d ids, got %d", domain.UserIDsMaxCount, len(values))
+		return nil
 	}
 
-	to, err := utils.GetDateQueryParam(r, toQueryKey)
-	if err != nil {
-		v.Add(toQueryKey, err)
+	ids := make(uuid.UUIDs, 0, len(values))
+	for i, value := range values {
+		id, err := uuid.Parse(value)
+		if err != nil {
+			v.AddWithCause("user_ids", domain.ErrInvalidUUID, "expected a UUID at index %d", i)
+			return nil
+		}
+		ids = append(ids, id)
 	}
-
-	if err := v.Err(); err != nil {
-		return nil, err
-	}
-
-	return &domain.StatisticsFilter{
-		UserID: userID,
-		From:   from,
-		To:     to,
-	}, nil
+	return ids
 }

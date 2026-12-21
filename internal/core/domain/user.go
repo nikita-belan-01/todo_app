@@ -1,11 +1,29 @@
 package domain
 
 import (
+	"slices"
 	"time"
 
 	"github.com/google/uuid"
 	"github.com/nikita-belan-01/todo_app/pkg/validator"
 )
+
+func validateUserIDs(v *Validation, ids uuid.UUIDs) {
+	if ids == nil {
+		return
+	}
+
+	switch {
+	case len(ids) == 0:
+		v.AddWithCause("user_ids", ErrEmptyUserIDs, "must not be empty")
+	case len(ids) > UserIDsMaxCount:
+		v.AddWithCause("user_ids", ErrTooManyUserIDs, "must contain at most %d ids, got %d", UserIDsMaxCount, len(ids))
+	}
+
+	if slices.Contains(ids, uuid.Nil) {
+		v.AddWithCause("user_ids", ErrUserIDIsNull, "must not contain an empty id")
+	}
+}
 
 type User struct {
 	ID          uuid.UUID

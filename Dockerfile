@@ -10,5 +10,7 @@ RUN adduser -D -u 10001 app && mkdir -p /app/out/logs && chown -R app:app /app
 RUN apk add --no-cache tzdata
 WORKDIR /app
 COPY --from=builder --chown=app:app /app/bin/todo_app /app
+COPY --from=builder /app/public /app/public
+ENV PROJECT_ROOT=/app
 USER app
 CMD ["/app/todo_app"]

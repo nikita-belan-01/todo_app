@@ -24,6 +24,15 @@ func NewHTTPResponseHandler(log *logger.Logger, rw http.ResponseWriter) *HTTPRes
 	}
 }
 
+func (h HTTPResponseHandler) HTMLResponse(file domain.File) {
+	h.rw.Header().Set("Content-Type", "text/html; charset=utf-8")
+	h.rw.WriteHeader(http.StatusOK)
+
+	if _, err := h.rw.Write(file.Content); err != nil {
+		h.log.Error("write HTML response", logger.ErrorField(err))
+	}
+}
+
 func (h HTTPResponseHandler) JSONResponse(responseBody any, statusCode int) {
 	if responseBody == nil || statusCode == http.StatusNoContent {
 		h.rw.WriteHeader(statusCode)

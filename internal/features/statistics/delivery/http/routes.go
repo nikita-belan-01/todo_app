@@ -26,11 +26,10 @@ func NewTasksHTTPHandler(config *config.Handler, statisticsService StatisticsSer
 }
 
 func (h *StatisticsHTTPHandler) Routes() []server.Route {
-	const statisticsPath string = "/statistics"
 	return []server.Route{
 		{
-			Method:  http.MethodGet,
-			Path:    statisticsPath,
-			Handler: h.GetStatistics,
+			Method:  http.MethodPost,
+			Path:    "/statistics/search",
+			Handler: h.SearchStatistics,
 		}}
 }
