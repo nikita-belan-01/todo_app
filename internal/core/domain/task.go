@@ -1,7 +1,6 @@
 package domain
 
 import (
-	"slices"
 	"time"
 
 	"github.com/google/uuid"
@@ -38,18 +37,7 @@ type TasksFilter struct {
 func (tf *TasksFilter) Validate() error {
 	var v Validation
 
-	if tf.UserIDs != nil {
-		switch {
-		case len(tf.UserIDs) == 0:
-			v.AddWithCause("user_ids", ErrEmptyUserIDs, "must not be empty")
-		case len(tf.UserIDs) > UserIDsMaxCount:
-			v.AddWithCause("user_ids", ErrTooManyUserIDs, "must contain at most %d ids, got %d", UserIDsMaxCount, len(tf.UserIDs))
-		}
-
-		if slices.Contains(tf.UserIDs, uuid.Nil) {
-			v.AddWithCause("user_ids", ErrUserIDIsNull, "must not contain an empty id")
-		}
-	}
+	validateUserIDs(&v, tf.UserIDs)
 
 	for _, err := range tf.Pagination.validate() {
 		v.Add(err.field, err)

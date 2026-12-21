@@ -1,6 +1,8 @@
 package http
 
 import (
+	"time"
+
 	"github.com/google/uuid"
 	"github.com/nikita-belan-01/todo_app/internal/core/delivery/http/types"
 	"github.com/nikita-belan-01/todo_app/internal/core/domain"
@@ -26,6 +28,7 @@ type userResponse struct {
 	Surname     string    `json:"surname" example:"Ivanov"`
 	PhoneNumber string    `json:"phone_number" example:"+79991234567"`
 	Version     int       `json:"version" example:"1"`
+	CreatedAt   time.Time `json:"created_at" example:"2026-11-27T10:00:00Z"`
 } // @name UserResponse
 
 type userIDResponse struct {
@@ -44,6 +47,7 @@ func buildUserResponse(user *domain.User) userResponse {
 		Surname:     user.Surname,
 		PhoneNumber: user.PhoneNumber,
 		Version:     user.Version,
+		CreatedAt:   user.CreatedAt,
 	}
 }
 

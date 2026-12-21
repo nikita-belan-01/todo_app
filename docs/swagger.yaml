@@ -102,6 +102,25 @@ definitions:
     required:
     - message
     type: object
+  SearchStatisticsRequest:
+    properties:
+      from:
+        example: "2026-12-01"
+        format: date
+        type: string
+      to:
+        example: "2026-12-20"
+        format: date
+        type: string
+      user_ids:
+        example:
+        - 0b6f3c2e-9f4a-4d1e-8c3b-2a7d5e9f1c40
+        items:
+          type: string
+        maxItems: 100
+        minItems: 1
+        type: array
+    type: object
   SearchTasksRequest:
     properties:
       is_completed:
@@ -210,6 +229,9 @@ definitions:
     type: object
   UserResponse:
     properties:
+      created_at:
+        example: "2026-11-27T10:00:00Z"
+        type: string
       id:
         example: 0b6f3c2e-9f4a-4d1e-8c3b-2a7d5e9f1c40
         format: uuid
@@ -236,29 +258,21 @@ info:
   title: Golang Todo API
   version: "1.0"
 paths:
-  /statistics:
-    get:
+  /statistics/search:
+    post:
+      consumes:
+      - application/json
       description: |-
         Aggregates tasks created within [from, to], both dates inclusive, in the server time zone.
-        Without filters, all tasks of all users are counted.
+        Without filters, all tasks of all users are counted. The body may be omitted. Query parameters are rejected.
         tasks_completed_rate is a percentage and is null when no tasks match.
         tasks_average_completion_time is a Go duration string and is null when no tasks are completed.
       parameters:
-      - description: Count only tasks of this user
-        format: uuid
-        in: query
-        name: user_id
-        type: string
-      - description: Interval start, YYYY-MM-DD
-        format: date
-        in: query
-        name: from
-        type: string
-      - description: Interval end, YYYY-MM-DD
-        format: date
-        in: query
-        name: to
-        type: string
+      - description: User and date filters
+        in: body
+        name: request
+        schema:
+          $ref: '#/definitions/SearchStatisticsRequest'
       produces:
       - application/json
       responses:
@@ -270,6 +284,10 @@ paths:
           description: Invalid filter parameters
           schema:
             $ref: '#/definitions/ErrorResponse'
+        "413":
+          description: Request body too large
+          schema:
+            $ref: '#/definitions/ErrorResponse'
         "500":
           description: Internal server error
           schema:
@@ -278,7 +296,7 @@ paths:
           description: Service unavailable or request timed out
           schema:
             $ref: '#/definitions/ErrorResponse'
-      summary: Get task statistics
+      summary: Search task statistics
       tags:
       - statistics
   /tasks:

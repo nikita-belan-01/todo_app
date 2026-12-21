@@ -1,0 +1,1183 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>TodoApp</title>
+  <script>
+    const themeMedia = matchMedia('(prefers-color-scheme: dark)');
+    const themeKey = 'todoapp-theme';
+    let savedTheme;
+    try {
+      savedTheme = localStorage.getItem(themeKey);
+    } catch {
+      savedTheme = null;
+    }
+    if (savedTheme !== 'light' && savedTheme !== 'dark') savedTheme = null;
+    document.documentElement.dataset.theme = savedTheme || (themeMedia.matches ? 'dark' : 'light');
+  </script>
+  <style>
+    :root {
+      font: 14px/1.5 system-ui, sans-serif;
+      color-scheme: light;
+      color: var(--text);
+      background: var(--canvas);
+      --text: #1d2939;
+      --canvas: #f4f7fb;
+      --surface: #fff;
+      --muted: #526279;
+      --line: #dbe3ee;
+      --control-line: #c4cfdf;
+      --nav: #152238;
+      --blue: #1d4ed8;
+      --blue-hover: #1e40af;
+      --green: #087452;
+      --chart-done: #087452;
+      --chart-open: #315fc2;
+      --danger: #a12832;
+      --focus: #3279db;
+      --hover: #eef4fc;
+      --row-hover: #f7faff;
+      --open-group: #edf4ff;
+      --open-text: #254a86;
+      --done-group: #e8f5ef;
+      --done-text: #1d6149;
+      --avatar: #dce8fb;
+      --avatar-text: #234b8b;
+      --status-line: #8295af;
+      --shadow: #13213c22;
+      --backdrop: #13213c74;
+    }
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --text: #e6edf8;
+      --canvas: #101623;
+      --surface: #182233;
+      --muted: #abbad0;
+      --line: #303e53;
+      --control-line: #536680;
+      --nav: #111b2b;
+      --blue: #345ecb;
+      --blue-hover: #294eae;
+      --green: #087452;
+      --chart-done: #3ab48d;
+      --chart-open: #668fea;
+      --danger: #ff9ba2;
+      --focus: #8ab5ff;
+      --hover: #273951;
+      --row-hover: #1e2b40;
+      --open-group: #21324e;
+      --open-text: #b6d1ff;
+      --done-group: #18372f;
+      --done-text: #9be4be;
+      --avatar: #293f66;
+      --avatar-text: #c6dcff;
+      --status-line: #859bb8;
+      --shadow: #0006;
+      --backdrop: #040812aa;
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body, h1, h2, h3, p, dl, dd { margin: 0; }
+    button, input, textarea, select { font: inherit; }
+    button { cursor: pointer; }
+    button:disabled { cursor: default; opacity: .6; }
+    :focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+    .workspace { display: grid; grid-template-columns: 14rem minmax(0, 1fr); min-height: 100vh; }
+    .sidebar { display: flex; flex-direction: column; gap: 1.4rem; padding: 1.2rem .85rem; background: var(--nav); color: #fff; }
+    .sidebar-header { display: flex; align-items: center; justify-content: space-between; gap: .55rem; }
+    .brand { display: flex; align-items: center; gap: .65rem; padding: .25rem .4rem; font-size: 1.05rem; font-weight: 700; }
+    .brand-mark { display: grid; width: 1.9rem; height: 1.9rem; place-items: center; border-radius: .5rem; background: #3564dd; }
+    nav { display: grid; gap: .25rem; }
+    nav button, .sidebar a { text-align: left; color: #d9e4f8; background: transparent; border: 0; padding: .6rem .7rem; text-decoration: none; }
+    nav button:hover:not(:disabled), .sidebar a:hover { background: #253751; color: #fff; }
+    nav button[aria-current=page] { background: #304972; color: #fff; font-weight: 650; }
+    .sidebar-footer { margin-top: auto; display: grid; gap: .25rem; }
+    .sidebar a { border-radius: .5rem; }
+    .theme-toggle {
+      display: grid; flex: none; place-items: center; width: 2.25rem; height: 2.25rem; padding: 0;
+      color: #c6d9f6; background: transparent; border: 1px solid #374964;
+    }
+    .theme-toggle:hover:not(:disabled) { color: #fff; background: #253751; border-color: #647b9e; }
+    .theme-moon { width: .85rem; height: .85rem; border-radius: 50%; box-shadow: inset .31rem -.12rem currentColor; }
+    .theme-sun {
+      display: none; position: relative; width: 1.2rem; height: 1.2rem;
+      --rays: linear-gradient(currentColor, currentColor);
+      background: var(--rays) top center / 1px 3px no-repeat, var(--rays) bottom center / 1px 3px no-repeat,
+        var(--rays) center left / 3px 1px no-repeat, var(--rays) center right / 3px 1px no-repeat;
+    }
+    .theme-sun::before { content: ""; position: absolute; inset: 0; background: inherit; transform: rotate(45deg); }
+    .theme-sun::after { content: ""; position: absolute; inset: .34rem; border: 1px solid currentColor; border-radius: 50%; }
+    :root[data-theme="dark"] .theme-sun { display: block; }
+    :root[data-theme="dark"] .theme-moon { display: none; }
+    main { min-width: 0; padding: clamp(1rem, 3.5vw, 3rem); }
+    .board { max-width: 78rem; margin-inline: auto; }
+    h1 { font-size: clamp(1.7rem, 4vw, 2.35rem); letter-spacing: -.045em; line-height: 1.15; }
+    h2 { font-size: .9rem; }
+    h3 { font-size: .95rem; }
+    .section-head, .actions { display: flex; flex-wrap: wrap; gap: .55rem; align-items: center; }
+    .section-head { justify-content: space-between; margin-bottom: 1.2rem; }
+    .toolbar { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .6rem; padding: .85rem 1rem; border-bottom: 1px solid var(--line); }
+    .user-toolbar { grid-template-columns: minmax(0, 26rem); }
+    .toolbar-field { display: grid; min-width: 0; gap: .35rem; font-size: .8rem; color: var(--muted); }
+    .toolbar-field > input[type=search], .toolbar-field > select, .toolbar-field > .date-button, .assignee-filter > summary {
+      width: 100%;
+      height: 2.5rem;
+      font-size: .875rem;
+    }
+    .assignee-filter { position: relative; min-width: 0; }
+    .assignee-filter > summary {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: .5rem;
+      cursor: pointer;
+      border: 1px solid var(--control-line);
+      border-radius: .5rem;
+      padding: 0 .65rem;
+      color: var(--text);
+      background: var(--surface);
+      list-style: none;
+    }
+    .assignee-filter > summary::-webkit-details-marker { display: none; }
+    .assignee-filter > summary::after { content: ""; flex: none; width: .43rem; height: .43rem; border: solid currentColor; border-width: 0 1px 1px 0; transform: translateY(-.1rem) rotate(45deg); }
+    .assignee-filter[open] > summary::after { transform: translateY(.1rem) rotate(225deg); }
+    .assignee-options {
+      position: absolute;
+      z-index: 1;
+      inset: calc(100% + .25rem) 0 auto;
+      padding: .45rem .65rem;
+      border: 1px solid var(--line);
+      border-radius: .5rem;
+      background: var(--surface);
+      box-shadow: 0 .35rem 1rem var(--shadow);
+    }
+    .assignee-options label { display: flex; gap: .4rem; align-items: start; padding: .3rem 0; overflow-wrap: anywhere; }
+    .assignee-options input { flex: none; }
+    .assignee-options button { margin-top: .35rem; }
+    .assignee-options [data-assignee-search] { margin-bottom: .35rem; }
+    .assignee-results { max-height: 13rem; overflow: auto; }
+    .assignee-empty { color: var(--muted); padding: .4rem .15rem; font-size: .8rem; }
+    .pagination { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: .65rem; padding: .7rem 1rem; border-top: 1px solid var(--line); }
+    .pagination span { color: var(--muted); }
+    .panel, dialog { background: var(--surface); color: var(--text); border: 1px solid var(--line); border-radius: .85rem; }
+    button { border: 1px solid var(--line); border-radius: .5rem; padding: .45rem .7rem; color: inherit; background: var(--surface); }
+    button:hover:not(:disabled) { background: var(--hover); }
+    .primary { background: var(--blue); color: #fff; border-color: var(--blue); }
+    .primary:hover:not(:disabled) { background: var(--blue-hover); }
+    .danger { color: var(--danger); }
+    .group-label {
+      display: flex; gap: .55rem; align-items: center; padding: .65rem 1rem .65rem .8rem;
+      border-inline-start: .2rem solid currentColor;
+    }
+    #open-label { background: var(--open-group); color: var(--open-text); }
+    #done-label { background: var(--done-group); color: var(--done-text); }
+    .group-marker { display: grid; flex: none; place-items: center; width: .9rem; height: .9rem; border: 1.5px solid currentColor; border-radius: 50%; }
+    #done-label .group-marker::after { content: ""; width: .42rem; height: .26rem; border: solid currentColor; border-width: 0 0 1.5px 1.5px; transform: translateY(-.05rem) rotate(-45deg); }
+    .group-count { border-radius: 1rem; min-width: 1.45rem; padding-inline: .3rem; background: var(--surface); text-align: center; font-variant-numeric: tabular-nums; }
+    ul { padding: 0; margin: 0; list-style: none; }
+    li { overflow-wrap: anywhere; }
+    li + li { border-top: 1px solid var(--line); }
+    .task-row, .user-row { display: flex; align-items: center; gap: .9rem; padding: .65rem 1rem; }
+    .task-row:first-child { border-top: 1px solid transparent; }
+    .task-row:hover, .user-row:hover { background: var(--row-hover); }
+    .row-title { min-width: 0; padding: .1rem .2rem; border: 0; background: transparent; color: inherit; text-align: left; font-weight: 650; overflow-wrap: anywhere; }
+    .task-row .row-title { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .row-content { min-width: 0; flex: 1; }
+    .row-description { margin: .15rem .2rem 0; color: var(--muted); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+    .row-dates { display: flex; flex-wrap: wrap; gap: .15rem .9rem; margin: .28rem .2rem 0; color: var(--muted); font-size: .8rem; }
+    .avatar { display: inline-grid; place-items: center; flex: none; width: 2rem; height: 2rem; border-radius: 50%; background: var(--avatar); color: var(--avatar-text); font-size: .75rem; font-weight: 700; }
+    .task-context { display: grid; grid-template-rows: 2rem auto; flex: 0 1 14rem; gap: .2rem; min-width: 0; }
+    .owner { display: flex; align-items: center; gap: .45rem; min-width: 0; color: var(--muted); }
+    .owner-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .task-context .row-dates { display: grid; grid-row: 2; grid-template-rows: repeat(2, minmax(1.2rem, auto)); gap: .08rem; margin: 0; line-height: 1.2rem; }
+    .task-context .owner + .row-dates { margin-inline-start: 2.45rem; }
+    .status-toggle { appearance: none; display: grid; place-items: center; width: 1.2rem; height: 1.2rem; border: 2px solid var(--status-line); border-radius: 50%; background: var(--surface); margin: 0; flex: none; cursor: pointer; }
+    .status-toggle:checked { background: var(--green); border-color: var(--green); }
+    .status-toggle:checked::after { content: "✓"; color: white; font-size: .75rem; line-height: 1; }
+    .empty, .hint { color: var(--muted); padding: .8rem 1rem; }
+    .error { color: var(--danger); }
+    #page-error { margin-bottom: 1rem; }
+    dialog { width: min(100% - 2rem, 32rem); padding: 1.35rem; }
+    dialog h2 { font-size: 1.2rem; }
+    dialog::backdrop { background: var(--backdrop); }
+    dialog.details { inset: 0 0 0 auto; width: min(100%, 29rem); max-width: none; height: 100%; max-height: 100%; margin: 0; border-radius: 0; }
+    dialog.details .actions .danger { margin-inline-start: auto; }
+    .details-meta { color: var(--muted); margin-top: .6rem; }
+    dl.details-meta { display: grid; gap: .35rem; }
+    .details-meta div { display: grid; grid-template-columns: 6rem minmax(0, 1fr); gap: .5rem; }
+    .details-meta dd { color: var(--text); overflow-wrap: anywhere; }
+    form, label { display: grid; gap: .35rem; }
+    form { gap: .9rem; margin-top: 1rem; }
+    input:not([type=checkbox]), textarea, select {
+      width: 100%;
+      min-width: 0;
+      border: 1px solid var(--control-line);
+      border-radius: .5rem;
+      padding: .52rem .65rem;
+      color: var(--text);
+      background: var(--surface);
+    }
+    textarea { resize: vertical; }
+    #statistics-form { margin: 0; }
+    .date-button { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: 0 .65rem; border-color: var(--control-line); color: var(--text); text-align: left; }
+    .calendar-icon { position: relative; width: .95rem; height: .9rem; flex: none; border: 1px solid currentColor; border-radius: .15rem; }
+    .calendar-icon::before { content: ""; position: absolute; inset: .2rem 0 auto; border-top: 1px solid currentColor; }
+    #date-calendar { width: min(100% - 2rem, 23rem); }
+    .calendar-fields { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: .65rem; margin: 1rem 0 .6rem; }
+    .calendar-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .2rem; text-align: center; }
+    .calendar-grid span { color: var(--muted); padding: .35rem 0; font-size: .8rem; }
+    .calendar-grid button { padding: .38rem 0; border-color: transparent; }
+    .calendar-grid .primary { border-color: var(--blue); }
+    #date-calendar .actions { justify-content: flex-end; margin-top: .85rem; }
+    .metrics { padding: 1rem; }
+    .metric-card { padding: 1rem; background: var(--canvas); border-radius: .55rem; }
+    .metrics dt { color: var(--muted); }
+    .metrics dd { font-weight: 700; font-variant-numeric: tabular-nums; }
+    .completion-breakdown { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem clamp(1rem, 4vw, 3rem); }
+    .completion-chart {
+      --completion: 0%;
+      display: grid; place-items: center; position: relative; isolation: isolate;
+      width: clamp(9.5rem, 28vw, 14rem); max-width: 100%; aspect-ratio: 1; flex: none; border-radius: 50%;
+      background: conic-gradient(var(--chart-done) 0 var(--completion), var(--chart-open) var(--completion) 100%);
+    }
+    .completion-chart[data-empty] { background: var(--line); }
+    .completion-chart::before { content: ""; position: absolute; z-index: -1; inset: 9%; border-radius: 50%; background: var(--canvas); }
+    .chart-value { display: grid; text-align: center; line-height: 1.25; }
+    .chart-value strong { font-size: clamp(1.55rem, 3vw, 2.15rem); font-variant-numeric: tabular-nums; }
+    .chart-value span { font-size: .75rem; color: var(--muted); }
+    .chart-legend { flex: 1 1 12rem; min-width: 0; max-width: 23rem; }
+    .chart-legend div { display: flex; align-items: baseline; justify-content: space-between; gap: .6rem; padding: .25rem 0; }
+    .chart-legend div:last-child { border-top: 1px solid var(--line); margin-top: .15rem; padding-top: .5rem; }
+    .chart-legend dd { min-width: 0; text-align: right; overflow-wrap: anywhere; }
+    .legend-dot { display: inline-block; width: .6rem; height: .6rem; margin-inline-end: .4rem; border-radius: 50%; background: var(--chart-open); }
+    .legend-dot.done { background: var(--chart-done); }
+    @media (max-width: 46rem) {
+      .workspace { display: block; }
+      .sidebar { gap: .55rem; padding: .65rem .8rem; }
+      nav { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      nav button { text-align: center; padding-inline: .3rem; }
+      .sidebar a { display: none; }
+      .sidebar-footer { display: none; }
+      .task-row { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: .55rem; row-gap: .5rem; }
+      .task-row .row-content { min-height: 3.35rem; }
+      .task-context { grid-column: 2; }
+    }
+    @media (max-width: 35rem) {
+      .toolbar { grid-template-columns: minmax(0, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <div class="workspace">
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <div class="brand"><span class="brand-mark" aria-hidden="true">✓</span> TodoApp</div>
+        <button id="theme-toggle" class="theme-toggle" type="button" aria-label="Switch to dark theme">
+          <span class="theme-moon" aria-hidden="true"></span>
+          <span class="theme-sun" aria-hidden="true"></span>
+        </button>
+      </div>
+      <nav aria-label="Workspace">
+        <button type="button" data-view="tasks" aria-current="page">Tasks</button>
+        <button type="button" data-view="users">Users</button>
+        <button type="button" data-view="statistics">Statistics</button>
+      </nav>
+      <div class="sidebar-footer">
+        <a href="/swagger/index.html">API documentation</a>
+      </div>
+    </aside>
+    <main>
+      <p id="loading" role="status">Loading workspace…</p>
+      <div id="page-error" hidden>
+        <p class="error" role="alert"></p>
+        <button id="retry" type="button">Reload</button>
+      </div>
+      <div class="board" hidden>
+        <section id="tasks-view" aria-labelledby="tasks-heading">
+          <div class="section-head">
+            <h1 id="tasks-heading">Tasks</h1>
+            <button id="add-task" class="primary" type="button">New task</button>
+          </div>
+          <div class="panel">
+            <div class="toolbar">
+              <label class="toolbar-field">Search tasks
+                <input id="task-search" type="search" placeholder="Title or description" aria-controls="tasks">
+              </label>
+              <label class="toolbar-field">Status
+                <select id="task-status">
+                  <option value="">All statuses</option>
+                  <option value="open">Open</option>
+                  <option value="done">Done</option>
+                </select>
+              </label>
+              <div class="toolbar-field">
+                <span id="task-assignees-label">Assignees</span>
+                <details id="task-assignees" class="assignee-filter">
+                  <summary aria-labelledby="task-assignees-label assignee-summary"><span id="assignee-summary" data-assignee-summary>All users</span></summary>
+                  <div class="assignee-options">
+                    <input type="search" data-assignee-search placeholder="Search by name" aria-label="Search assignees by name">
+                    <div id="assignee-options" class="assignee-results" data-assignee-options></div>
+                    <p class="assignee-empty" data-assignee-empty role="status" hidden>No users found.</p>
+                    <p data-assignee-limit hidden>You can select up to 100 assignees.</p>
+                    <button id="clear-assignees" data-clear-assignees type="button">Clear selection</button>
+                  </div>
+                </details>
+              </div>
+            </div>
+            <p id="task-hint" class="hint" hidden>Add a user before creating a task.</p>
+            <p id="no-tasks" class="empty" role="status" hidden>No tasks yet.</p>
+            <div id="tasks">
+              <section id="open-tasks" aria-labelledby="open-label">
+                <h2 class="group-label" id="open-label"><span class="group-marker" aria-hidden="true"></span> Open <span id="open-count" class="group-count"></span></h2>
+                <ul id="open-list"></ul>
+              </section>
+              <section id="done-tasks" aria-labelledby="done-label">
+                <h2 class="group-label" id="done-label"><span class="group-marker" aria-hidden="true"></span> Done <span id="done-count" class="group-count"></span></h2>
+                <ul id="done-list"></ul>
+              </section>
+            </div>
+            <div id="task-pages" class="pagination" role="group" aria-label="Task pages">
+              <button type="button" data-step="-1" disabled>Previous</button>
+              <span role="status">Page 1</span>
+              <button type="button" data-step="1" disabled>Next</button>
+            </div>
+          </div>
+        </section>
+        <section id="users-view" aria-labelledby="users-heading" hidden>
+          <div class="section-head">
+            <h1 id="users-heading">Users</h1>
+            <button id="add-user" class="primary" type="button">New user</button>
+          </div>
+          <div class="panel">
+            <div class="toolbar user-toolbar">
+              <label class="toolbar-field">Search users
+                <input id="user-search" type="search" placeholder="First or last name" aria-controls="users">
+              </label>
+            </div>
+            <p id="no-users" class="empty" role="status" hidden>No users yet.</p>
+            <ul id="users"></ul>
+            <div id="user-pages" class="pagination" role="group" aria-label="User pages">
+              <button type="button" data-step="-1" disabled>Previous</button>
+              <span role="status">Page 1</span>
+              <button type="button" data-step="1" disabled>Next</button>
+            </div>
+          </div>
+        </section>
+        <section id="statistics-view" aria-labelledby="statistics-heading" hidden>
+          <div class="section-head"><h1 id="statistics-heading">Statistics</h1></div>
+          <div class="panel">
+            <form id="statistics-form" class="toolbar">
+              <div class="toolbar-field">
+                <span id="statistics-assignees-label">Assignees</span>
+                <details id="statistics-assignees" class="assignee-filter">
+                  <summary aria-labelledby="statistics-assignees-label statistics-assignees-value"><span id="statistics-assignees-value" data-assignee-summary>All users</span></summary>
+                  <div class="assignee-options">
+                    <input type="search" data-assignee-search placeholder="Search by name" aria-label="Search assignees by name">
+                    <div class="assignee-results" data-assignee-options></div>
+                    <p class="assignee-empty" data-assignee-empty role="status" hidden>No users found.</p>
+                    <p data-assignee-limit hidden>You can select up to 100 assignees.</p>
+                    <button data-clear-assignees type="button">Clear selection</button>
+                  </div>
+                </details>
+              </div>
+              <div class="toolbar-field">
+                <span id="from-label">From</span>
+                <input type="hidden" name="from">
+                <button class="date-button" type="button" data-date-field="from" aria-haspopup="dialog" aria-controls="date-calendar" aria-labelledby="from-label from-value">
+                  <span id="from-value">Choose date</span><span class="calendar-icon" aria-hidden="true"></span>
+                </button>
+              </div>
+              <div class="toolbar-field">
+                <span id="to-label">To</span>
+                <input type="hidden" name="to">
+                <button class="date-button" type="button" data-date-field="to" aria-haspopup="dialog" aria-controls="date-calendar" aria-labelledby="to-label to-value">
+                  <span id="to-value">Choose date</span><span class="calendar-icon" aria-hidden="true"></span>
+                </button>
+              </div>
+            </form>
+            <p id="statistics-status" class="hint" role="status" hidden></p>
+            <div class="metrics" hidden>
+              <div class="metric-card completion-breakdown">
+                <div id="completion-chart" class="completion-chart" data-empty>
+                  <div class="chart-value"><strong id="completion-rate"></strong><span>Completion rate</span></div>
+                </div>
+                <dl class="chart-legend">
+                  <div><dt><span class="legend-dot done" aria-hidden="true"></span>Done</dt><dd id="tasks-completed"></dd></div>
+                  <div><dt><span class="legend-dot" aria-hidden="true"></span>Open</dt><dd id="tasks-open"></dd></div>
+                  <div><dt>Total tasks</dt><dd id="tasks-created"></dd></div>
+                  <div><dt>Average completion time</dt><dd id="completion-time"></dd></div>
+                </dl>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <dialog id="date-calendar" aria-labelledby="calendar-title">
+    <h2 id="calendar-title">Choose date</h2>
+    <div class="calendar-fields">
+      <label>Month <select id="calendar-month" autofocus></select></label>
+      <label>Year <input id="calendar-year" type="number" min="1" max="9999" step="1"></label>
+    </div>
+    <div class="calendar-grid" aria-hidden="true">
+      <span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span>
+    </div>
+    <div id="calendar-days" class="calendar-grid" role="group" aria-label="Day of the month"></div>
+    <div class="actions">
+      <button id="clear-date" type="button">Clear date</button>
+      <button id="close-calendar" type="button">Close</button>
+    </div>
+  </dialog>
+
+  <dialog id="task-dialog" aria-labelledby="task-form-title">
+    <h2 id="task-form-title"></h2>
+    <dl id="task-meta" class="details-meta" hidden></dl>
+    <form id="task-form">
+      <label>Title <input name="title" required minlength="3" maxlength="100"></label>
+      <label>Description <textarea name="description" rows="3" minlength="3" maxlength="1000"></textarea></label>
+      <label id="owner-field">Assigned to <select name="user_id" required></select></label>
+      <label id="task-completed-field" hidden>Status
+        <select name="completed"><option value="false">Open</option><option value="true">Done</option></select>
+      </label>
+      <p class="error" role="alert" hidden></p>
+      <div class="actions">
+        <button class="primary" type="submit">Save</button>
+        <button class="cancel" type="button">Cancel</button>
+        <button id="delete-task" class="danger" type="button" hidden>Delete</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="user-dialog" aria-labelledby="user-form-title">
+    <h2 id="user-form-title"></h2>
+    <p id="user-meta" class="details-meta" hidden></p>
+    <form id="user-form">
+      <label>First name <input name="name" required autocomplete="given-name" minlength="3" maxlength="100"></label>
+      <label>Last name <input name="surname" required autocomplete="family-name" minlength="3" maxlength="100"></label>
+      <label>Phone number <input name="phone_number" type="tel" required autocomplete="tel" pattern="\+[0-9]{9,14}" placeholder="+79991234567"></label>
+      <p class="error" role="alert" hidden></p>
+      <div class="actions">
+        <button class="primary" type="submit">Save</button>
+        <button class="cancel" type="button">Cancel</button>
+        <button id="delete-user" class="danger" type="button" hidden>Delete</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script>
+    const themeToggle = document.querySelector('#theme-toggle');
+
+    function applyTheme(theme) {
+      document.documentElement.dataset.theme = theme;
+      const dark = theme === 'dark';
+      const label = dark ? 'Switch to light theme' : 'Switch to dark theme';
+      themeToggle.setAttribute('aria-label', label);
+      themeToggle.title = label;
+    }
+
+    applyTheme(document.documentElement.dataset.theme);
+    themeToggle.addEventListener('click', () => {
+      savedTheme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+      applyTheme(savedTheme);
+      try {
+        localStorage.setItem(themeKey, savedTheme);
+      } catch {
+        return;
+      }
+    });
+    themeMedia.addEventListener('change', event => {
+      if (!savedTheme) applyTheme(event.matches ? 'dark' : 'light');
+    });
+
+    const API_BASE = '/api/v1';
+    const PAGE_SIZE = 10;
+    const BATCH_SIZE = 100;
+    const MAX_ASSIGNEES = 100;
+    const board = document.querySelector('.board');
+    const taskSearch = document.querySelector('#task-search');
+    const userSearch = document.querySelector('#user-search');
+    const taskStatus = document.querySelector('#task-status');
+    const assigneeMenu = document.querySelector('#task-assignees');
+    const statisticsAssigneeMenu = document.querySelector('#statistics-assignees');
+    const selectedAssignees = new Set();
+    const statisticsAssignees = new Set();
+    const taskPages = document.querySelector('#task-pages');
+    const userPages = document.querySelector('#user-pages');
+    const noTasks = document.querySelector('#no-tasks');
+    const noUsers = document.querySelector('#no-users');
+    const userList = document.querySelector('#users');
+    const taskDialog = document.querySelector('#task-dialog');
+    const userDialog = document.querySelector('#user-dialog');
+    const taskForm = document.querySelector('#task-form');
+    const userForm = document.querySelector('#user-form');
+    const addTask = document.querySelector('#add-task');
+    const pageError = document.querySelector('#page-error');
+    const statisticsForm = document.querySelector('#statistics-form');
+    const statisticsStatus = document.querySelector('#statistics-status');
+    const metrics = document.querySelector('.metrics');
+    const dateCalendar = document.querySelector('#date-calendar');
+    const calendarMonth = document.querySelector('#calendar-month');
+    const calendarYear = document.querySelector('#calendar-year');
+    const calendarDays = document.querySelector('#calendar-days');
+    const clearDate = document.querySelector('#clear-date');
+    const navigation = document.querySelectorAll('nav button');
+    const dateTime = new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeStyle: 'short' });
+    const displayDate = new Intl.DateTimeFormat('en', { dateStyle: 'medium' });
+    const calendarDate = new Intl.DateTimeFormat('en', { dateStyle: 'long', timeZone: 'UTC' });
+    let users = [];
+    let taskPage = 1;
+    let userPage = 1;
+    let taskHasNext = false;
+    let userHasNext = false;
+    let taskRequest;
+    let userRequest;
+    let searchTimer;
+    let editingTask;
+    let editingUser;
+    let busy = false;
+    let statisticsRequest = 0;
+    let activeDateField;
+
+    async function api(path, { method = 'GET', body, signal } = {}) {
+      const options = { method, signal };
+      if (body !== undefined) {
+        options.headers = { 'Content-Type': 'application/json' };
+        options.body = JSON.stringify(body);
+      }
+      const response = await fetch(API_BASE + path, options);
+      if (!response.ok) {
+        const payload = await response.json().catch(() => ({}));
+        const problems = Array.isArray(payload.problems)
+          ? payload.problems.map(problem => problem.message).filter(Boolean).join('. ')
+          : '';
+        const error = new Error(problems || payload.message || `Request failed (${response.status}).`);
+        error.status = response.status;
+        throw error;
+      }
+      return response.status === 204 ? null : response.json();
+    }
+
+    async function loadBatches(loadBatch) {
+      const items = [];
+      for (let batch = 0; ; batch++) {
+        const results = await loadBatch(batch);
+        items.push(...results);
+        if (results.length < BATCH_SIZE) return items;
+      }
+    }
+
+    async function loadLists() {
+      clearTimeout(searchTimer);
+      users = await loadBatches(batch => api(`/users?offset=${batch * BATCH_SIZE}&limit=${BATCH_SIZE}`));
+      renderAssignees(assigneeMenu, selectedAssignees);
+      renderAssignees(statisticsAssigneeMenu, statisticsAssignees);
+      document.querySelector('#task-hint').hidden = users.length > 0;
+      addTask.disabled = users.length === 0;
+      await Promise.all([loadTaskPage(taskPage), loadUserPage(userPage)]);
+      board.hidden = false;
+    }
+
+    function setPagination(controls, page, hasNext, loading = false) {
+      controls.querySelector('span').textContent = `Page ${page}`;
+      controls.querySelector('[data-step="-1"]').disabled = loading || page === 1;
+      controls.querySelector('[data-step="1"]').disabled = loading || !hasNext;
+      controls.setAttribute('aria-busy', String(loading));
+    }
+
+    async function loadTaskPage(page) {
+      taskRequest?.abort();
+      const request = new AbortController();
+      taskRequest = request;
+      setPagination(taskPages, taskPage, taskHasNext, true);
+      const query = taskSearch.value.trim().toLowerCase();
+      const status = taskStatus.value;
+      const filters = {};
+      if (status) filters.is_completed = status === 'done';
+      if (selectedAssignees.size) filters.user_ids = [...selectedAssignees];
+      const search = (pageNumber, limit) => api('/tasks/search', {
+        method: 'POST', body: { ...filters, page: pageNumber, limit }, signal: request.signal,
+      });
+
+      try {
+        let rows;
+        let hasNext;
+        if (query) {
+          const candidates = await loadBatches(batch => search(batch + 1, BATCH_SIZE));
+          const matches = candidates.filter(task =>
+            task.title.toLowerCase().includes(query) ||
+            (task.description ?? '').toLowerCase().includes(query)
+          );
+          page = Math.min(page, Math.max(1, Math.ceil(matches.length / PAGE_SIZE)));
+          rows = matches.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+          hasNext = matches.length > page * PAGE_SIZE;
+        } else {
+          rows = await search(page, PAGE_SIZE);
+          while (!rows.length && page > 1) {
+            page--;
+            rows = await search(page, PAGE_SIZE);
+          }
+          hasNext = rows.length === PAGE_SIZE && (await search(page + 1, PAGE_SIZE)).length > 0;
+        }
+        if (request.signal.aborted) return;
+        taskPage = page;
+        taskHasNext = hasNext;
+        renderTasks(rows, Boolean(query || status || filters.user_ids));
+      } finally {
+        if (taskRequest === request) setPagination(taskPages, taskPage, taskHasNext);
+      }
+    }
+
+    async function loadUserPage(page) {
+      userRequest?.abort();
+      const request = new AbortController();
+      userRequest = request;
+      setPagination(userPages, userPage, userHasNext, true);
+      const query = userSearch.value.trim().toLowerCase();
+      const load = pageNumber => api(`/users?offset=${(pageNumber - 1) * PAGE_SIZE}&limit=${PAGE_SIZE + 1}`, {
+        signal: request.signal,
+      });
+      try {
+        let rows;
+        if (query) {
+          const words = query.split(/\s+/);
+          const matches = users.filter(user => {
+            const name = fullName(user).toLowerCase();
+            return words.every(word => name.includes(word));
+          });
+          page = Math.min(page, Math.max(1, Math.ceil(matches.length / PAGE_SIZE)));
+          const offset = (page - 1) * PAGE_SIZE;
+          rows = matches.slice(offset, offset + PAGE_SIZE + 1);
+        } else {
+          rows = await load(page);
+          while (!rows.length && page > 1) {
+            page--;
+            rows = await load(page);
+          }
+        }
+        if (request.signal.aborted) return;
+        userPage = page;
+        userHasNext = rows.length > PAGE_SIZE;
+        userList.replaceChildren(...rows.slice(0, PAGE_SIZE).map(renderUser));
+        noUsers.textContent = query ? 'No users match your search.' : 'No users yet.';
+        noUsers.hidden = rows.length > 0;
+      } finally {
+        if (userRequest === request) setPagination(userPages, userPage, userHasNext);
+      }
+    }
+
+    function renderTasks(tasks, filtered) {
+      const usersByID = new Map(users.map(user => [user.id, user]));
+
+      for (const [group, completed] of [['open', false], ['done', true]]) {
+        const items = tasks.filter(task => task.completed === completed);
+        const rows = document.createDocumentFragment();
+        for (const task of items) rows.append(renderTask(task, usersByID.get(task.user_id)));
+        document.querySelector('#' + group + '-list').replaceChildren(rows);
+        document.querySelector('#' + group + '-count').textContent = items.length;
+        document.querySelector('#' + group + '-tasks').hidden = items.length === 0;
+      }
+      noTasks.textContent = filtered ? 'No tasks match your search or filters.' : 'No tasks yet.';
+      noTasks.hidden = tasks.length > 0;
+    }
+
+    function renderAssignees(menu, selected) {
+      const ids = new Set(users.map(user => user.id));
+      for (const id of selected) {
+        if (!ids.has(id)) selected.delete(id);
+      }
+      const options = document.createDocumentFragment();
+      for (const user of users) {
+        const label = element('label');
+        const checkbox = element('input');
+        checkbox.type = 'checkbox';
+        checkbox.value = user.id;
+        checkbox.checked = selected.has(user.id);
+        label.append(checkbox, element('span', fullName(user)));
+        options.append(label);
+      }
+      menu.querySelector('[data-assignee-options]').replaceChildren(options);
+      updateAssigneeSummary(menu, selected);
+      filterAssigneeOptions(menu);
+    }
+
+    function filterAssigneeOptions(menu) {
+      const query = menu.querySelector('[data-assignee-search]').value.trim().toLowerCase();
+      const results = menu.querySelector('[data-assignee-options]');
+      let hasMatches = false;
+      for (const label of results.querySelectorAll('label')) {
+        const matches = label.textContent.toLowerCase().includes(query);
+        label.hidden = !matches;
+        hasMatches ||= matches;
+      }
+      results.scrollTop = 0;
+      menu.querySelector('[data-assignee-empty]').hidden = hasMatches;
+    }
+
+    function updateAssigneeSummary(menu, selected) {
+      const count = selected.size;
+      const atLimit = count >= MAX_ASSIGNEES;
+      menu.querySelector('[data-assignee-summary]').textContent = count ? `${count} selected` : 'All users';
+      menu.querySelector('[data-assignee-limit]').hidden = !atLimit;
+      menu.querySelector('[data-clear-assignees]').disabled = count === 0;
+      for (const checkbox of menu.querySelectorAll('input[type=checkbox]')) {
+        checkbox.disabled = atLimit && !checkbox.checked;
+      }
+    }
+
+    function bindAssignees(menu, selected, refresh) {
+      menu.querySelector('[data-assignee-search]').addEventListener('input', () => filterAssigneeOptions(menu));
+      menu.querySelector('[data-assignee-options]').addEventListener('change', event => {
+        const checkbox = event.target;
+        if (checkbox.checked) selected.add(checkbox.value);
+        else selected.delete(checkbox.value);
+        updateAssigneeSummary(menu, selected);
+        refresh();
+      });
+      menu.querySelector('[data-clear-assignees]').addEventListener('click', () => {
+        selected.clear();
+        for (const checkbox of menu.querySelectorAll('input[type=checkbox]')) checkbox.checked = false;
+        updateAssigneeSummary(menu, selected);
+        refresh();
+      });
+      document.addEventListener('click', event => {
+        if (!menu.contains(event.target)) menu.open = false;
+      });
+      menu.addEventListener('keydown', event => {
+        if (event.key !== 'Escape' || !menu.open) return;
+        menu.open = false;
+        menu.querySelector('summary').focus();
+      });
+    }
+
+    function fullName(user) {
+      return `${user.name} ${user.surname}`;
+    }
+
+    function element(tag, text, className) {
+      const node = document.createElement(tag);
+      if (text !== undefined) node.textContent = text;
+      if (className) node.className = className;
+      return node;
+    }
+
+    function action(label, handler, className) {
+      const button = element('button', label, className);
+      button.type = 'button';
+      button.addEventListener('click', handler);
+      return button;
+    }
+
+    function rowDates(createdAt, completedAt) {
+      const dates = element('div', undefined, 'row-dates');
+      for (const [label, value] of [['Created', createdAt], ['Completed', completedAt]]) {
+        if (!value) continue;
+        const date = new Date(value);
+        const time = element('time', displayDate.format(date));
+        time.dateTime = value;
+        time.title = dateTime.format(date);
+        const item = element('span', label + ' ');
+        item.append(time);
+        dates.append(item);
+      }
+      return dates;
+    }
+
+    function renderTask(task, owner) {
+      const item = element('li', undefined, 'task-row');
+      const content = element('div', undefined, 'row-content');
+      const title = action(task.title, event => showDetails('/tasks/' + task.id, openTask, event.currentTarget), 'row-title');
+      const checkbox = element('input', undefined, 'status-toggle');
+      checkbox.type = 'checkbox';
+      checkbox.dataset.taskId = task.id;
+      checkbox.checked = task.completed;
+      checkbox.setAttribute('aria-label', task.completed ? `Mark ${task.title} as incomplete` : `Mark ${task.title} as complete`);
+      checkbox.addEventListener('change', async () => {
+        const completed = checkbox.checked;
+        const restoreFocus = document.activeElement === checkbox;
+        checkbox.checked = task.completed;
+        await change(() => api('/tasks/' + task.id, {
+          method: 'PATCH', body: { version: task.version, completed },
+        }));
+        if (restoreFocus && document.activeElement === document.body) {
+          const updatedCheckbox = document.querySelector(`input[data-task-id="${CSS.escape(task.id)}"]`);
+          (updatedCheckbox || taskStatus).focus();
+        }
+      });
+      content.append(title);
+      if (task.description) content.append(element('p', task.description, 'row-description'));
+      const context = element('div', undefined, 'task-context');
+      if (owner) {
+        const assignee = element('span', undefined, 'owner');
+        assignee.title = fullName(owner);
+        assignee.append(avatar(owner), element('span', fullName(owner), 'owner-name'));
+        context.append(assignee);
+      }
+      context.append(rowDates(task.created_at, task.completed_at));
+      item.append(checkbox, content, context);
+      return item;
+    }
+
+    function renderUser(user) {
+      const item = element('li', undefined, 'user-row');
+      const content = element('div', undefined, 'row-content');
+      content.append(
+        action(fullName(user), event => showDetails('/users/' + user.id, openUser, event.currentTarget), 'row-title'),
+        element('p', user.phone_number, 'row-description'),
+        rowDates(user.created_at),
+      );
+      item.append(avatar(user), content);
+      return item;
+    }
+
+    function avatar(user) {
+      const initials = Array.from(user.name)[0] + Array.from(user.surname)[0];
+      const icon = element('span', initials.toUpperCase(), 'avatar');
+      icon.setAttribute('aria-hidden', 'true');
+      return icon;
+    }
+
+    async function showDetails(path, open, trigger) {
+      if (busy) return;
+      busy = true;
+      board.inert = true;
+      showError(pageError, '');
+      try {
+        const record = await api(path);
+        board.inert = false;
+        trigger.focus({ preventScroll: true });
+        open(record);
+      } catch (error) {
+        if (error.status === 404) await refresh();
+        showError(pageError, error.message);
+      } finally {
+        board.inert = false;
+        busy = false;
+      }
+    }
+
+    async function loadStatistics() {
+      const request = ++statisticsRequest;
+      const from = statisticsForm.elements.from.value;
+      const to = statisticsForm.elements.to.value;
+      const body = {};
+      if (from) body.from = from;
+      if (to) body.to = to;
+      if (statisticsAssignees.size) body.user_ids = [...statisticsAssignees];
+      try {
+        if (from && to && from > to) {
+          showStatisticsStatus('The end date must be on or after the start date.');
+          return;
+        }
+        if (metrics.hidden) showStatisticsStatus('Loading statistics…');
+        metrics.setAttribute('aria-busy', 'true');
+        const data = await api('/statistics/search', { method: 'POST', body });
+        if (request !== statisticsRequest) return;
+        document.querySelector('#tasks-created').textContent = data.tasks_created;
+        document.querySelector('#tasks-completed').textContent = data.tasks_completed;
+        document.querySelector('#tasks-open').textContent = data.tasks_created - data.tasks_completed;
+        const chart = document.querySelector('#completion-chart');
+        chart.toggleAttribute('data-empty', data.tasks_created === 0);
+        chart.style.setProperty('--completion', `${data.tasks_completed_rate ?? 0}%`);
+        document.querySelector('#completion-rate').textContent = data.tasks_completed_rate == null
+          ? '—' : new Intl.NumberFormat('en', { style: 'percent', maximumFractionDigits: 1 }).format(data.tasks_completed_rate / 100);
+        document.querySelector('#completion-time').textContent = formatDuration(data.tasks_average_completion_time);
+        metrics.hidden = false;
+        statisticsStatus.hidden = true;
+      } catch (error) {
+        if (request === statisticsRequest) showStatisticsStatus(error.message);
+      } finally {
+        if (request === statisticsRequest) metrics.removeAttribute('aria-busy');
+      }
+    }
+
+    function showStatisticsStatus(message) {
+      metrics.hidden = true;
+      statisticsStatus.textContent = message;
+      statisticsStatus.hidden = false;
+    }
+
+    function openCalendar(field) {
+      activeDateField = field;
+      const otherField = field === 'from' ? 'to' : 'from';
+      const selected = statisticsForm.elements[field].value;
+      const anchor = selected || statisticsForm.elements[otherField].value;
+      const now = new Date();
+      calendarYear.value = anchor ? Number(anchor.slice(0, 4)) : now.getFullYear();
+      calendarMonth.value = anchor ? Number(anchor.slice(5, 7)) - 1 : now.getMonth();
+      document.querySelector('#calendar-title').textContent = field === 'from' ? 'Choose start date' : 'Choose end date';
+      clearDate.disabled = !selected;
+      renderCalendarDays();
+      dateCalendar.showModal();
+    }
+
+    function utcCalendarDay(year, month, day) {
+      const date = new Date(0);
+      date.setUTCFullYear(year, month, day);
+      return date;
+    }
+
+    function renderCalendarDays() {
+      const year = calendarYear.valueAsNumber;
+      const month = Number(calendarMonth.value);
+      if (!Number.isInteger(year) || year < 1 || year > 9999) {
+        calendarDays.replaceChildren();
+        return;
+      }
+      const selected = statisticsForm.elements[activeDateField].value;
+      const firstWeekday = utcCalendarDay(year, month, 1).getUTCDay();
+      const lastDay = utcCalendarDay(year, month + 1, 0).getUTCDate();
+      const cells = document.createDocumentFragment();
+      for (let day = 1; day <= lastDay; day++) {
+        const date = utcCalendarDay(year, month, day);
+        const value = date.toISOString().slice(0, 10);
+        const button = action(day, () => setStatisticsDate(value), value === selected ? 'primary' : undefined);
+        button.dataset.date = value;
+        button.setAttribute('aria-label', calendarDate.format(date));
+        button.setAttribute('aria-pressed', String(value === selected));
+        if (day === 1) button.style.gridColumnStart = firstWeekday + 1;
+        cells.append(button);
+      }
+      calendarDays.replaceChildren(cells);
+    }
+
+    function setStatisticsDate(value) {
+      statisticsForm.elements[activeDateField].value = value;
+      document.querySelector('#' + activeDateField + '-value').textContent = value || 'Choose date';
+      dateCalendar.close();
+      loadStatistics();
+    }
+
+    function formatDuration(duration) {
+      if (duration == null) return '—';
+      const millisecondsPerUnit = { h: 3_600_000, m: 60_000, s: 1_000, ms: 1, 'µs': 0.001, ns: 0.000001 };
+      const parts = [...duration.matchAll(/(\d+(?:\.\d+)?)(ms|µs|ns|h|m|s)/g)];
+      if (!parts.length || parts.map(part => part[0]).join('') !== duration) return '—';
+      const milliseconds = parts.reduce((total, [, value, unit]) => total + Number(value) * millisecondsPerUnit[unit], 0);
+      const roundedMilliseconds = Math.round(milliseconds);
+      if (!milliseconds) return '0 sec';
+      if (milliseconds < 1) return '< 1 ms';
+      if (roundedMilliseconds < 1_000) return `${roundedMilliseconds} ms`;
+
+      let seconds = Math.round(milliseconds / 1_000);
+      const labels = [];
+      for (const [label, unit] of [['d', 86_400], ['h', 3_600], ['min', 60], ['sec', 1]]) {
+        const count = Math.floor(seconds / unit);
+        if (count) labels.push(`${count} ${label}`);
+        seconds %= unit;
+      }
+      return labels.slice(0, 2).join(' ');
+    }
+
+    function showError(target, message) {
+      const error = target.querySelector('.error');
+      error.textContent = message;
+      if (target === pageError) {
+        target.hidden = !message;
+      } else {
+        error.hidden = !message;
+      }
+    }
+
+    async function refresh() {
+      showError(pageError, '');
+      try {
+        await loadLists();
+      } catch (error) {
+        showError(pageError, `Could not reload the lists. ${error.message}`);
+      } finally {
+        document.querySelector('#loading').hidden = true;
+      }
+    }
+
+    async function updatePage(load, page) {
+      if (busy) return;
+      showError(pageError, '');
+      try {
+        await load(page);
+      } catch (error) {
+        if (error.name !== 'AbortError') showError(pageError, error.message);
+      }
+    }
+
+    async function change(request, dialog) {
+      if (busy) return;
+      busy = true;
+      board.inert = true;
+      const form = dialog?.querySelector('form');
+      const controls = form?.querySelectorAll('button');
+      if (form) showError(form, '');
+      controls?.forEach(button => { button.disabled = true; });
+
+      try {
+        await request();
+        dialog?.close();
+        await refresh();
+      } catch (error) {
+        if (error.status === 409 || error.status === 404) await refresh();
+        const message = error.status === 409 && form
+          ? `${error.message} Close the form and reopen the item to try again.`
+          : error.message;
+        showError(form || pageError, message);
+      } finally {
+        controls?.forEach(button => { button.disabled = false; });
+        board.inert = false;
+        busy = false;
+      }
+    }
+
+    function openTask(task) {
+      editingTask = task;
+      taskForm.reset();
+      showError(taskForm, '');
+      document.querySelector('#task-form-title').textContent = task ? 'Edit task' : 'New task';
+      taskDialog.classList.toggle('details', Boolean(task));
+      taskForm.elements.title.value = task?.title ?? '';
+      taskForm.elements.description.value = task?.description ?? '';
+      const meta = document.querySelector('#task-meta');
+      meta.hidden = !task;
+      meta.replaceChildren();
+      if (task) {
+        const owner = users.find(user => user.id === task.user_id);
+        const fields = [
+          ['Assignee', owner && fullName(owner)],
+          ['Created', dateTime.format(new Date(task.created_at))],
+        ];
+        if (task.completed_at) fields.push(['Completed', dateTime.format(new Date(task.completed_at))]);
+        for (const [label, value] of fields) {
+          if (!value) continue;
+          const row = element('div');
+          row.append(element('dt', label), element('dd', value));
+          meta.append(row);
+        }
+      }
+      document.querySelector('#delete-task').hidden = !task;
+      document.querySelector('#task-completed-field').hidden = !task;
+      taskForm.elements.completed.value = String(Boolean(task?.completed));
+      const owner = taskForm.elements.user_id;
+      document.querySelector('#owner-field').hidden = Boolean(task);
+      owner.disabled = Boolean(task);
+      owner.replaceChildren(...users.map(user => new Option(fullName(user), user.id)));
+      taskDialog.showModal();
+    }
+
+    function openUser(user) {
+      editingUser = user;
+      userForm.reset();
+      showError(userForm, '');
+      document.querySelector('#user-form-title').textContent = user ? 'Edit user' : 'New user';
+      userDialog.classList.toggle('details', Boolean(user));
+      const meta = document.querySelector('#user-meta');
+      meta.hidden = !user?.created_at;
+      meta.textContent = user?.created_at ? `Created ${dateTime.format(new Date(user.created_at))}` : '';
+      document.querySelector('#delete-user').hidden = !user;
+      userForm.elements.name.value = user?.name ?? '';
+      userForm.elements.surname.value = user?.surname ?? '';
+      userForm.elements.phone_number.value = user?.phone_number ?? '';
+      userDialog.showModal();
+    }
+
+    function remove(path, message, dialog) {
+      if (window.confirm(message)) change(() => api(path, { method: 'DELETE' }), dialog);
+    }
+
+    taskForm.addEventListener('submit', event => {
+      event.preventDefault();
+      const fields = taskForm.elements;
+      const body = { title: fields.title.value.trim(), description: fields.description.value.trim() || null };
+      if (editingTask) {
+        body.version = editingTask.version;
+        body.completed = fields.completed.value === 'true';
+        change(() => api('/tasks/' + editingTask.id, { method: 'PATCH', body }), taskDialog);
+      } else {
+        body.user_id = fields.user_id.value;
+        change(() => api('/tasks', { method: 'POST', body }), taskDialog);
+      }
+    });
+
+    userForm.addEventListener('submit', event => {
+      event.preventDefault();
+      const data = new FormData(userForm);
+      const body = Object.fromEntries([...data].map(([key, value]) => [key, value.trim()]));
+      if (editingUser) {
+        body.version = editingUser.version;
+        change(() => api('/users/' + editingUser.id, { method: 'PATCH', body }), userDialog);
+      } else {
+        change(() => api('/users', { method: 'POST', body }), userDialog);
+      }
+    });
+
+    function resetTaskPage() {
+      clearTimeout(searchTimer);
+      updatePage(loadTaskPage, 1);
+    }
+
+    taskSearch.addEventListener('input', () => {
+      clearTimeout(searchTimer);
+      taskRequest?.abort();
+      searchTimer = setTimeout(resetTaskPage, 250);
+    });
+    taskStatus.addEventListener('change', resetTaskPage);
+    userSearch.addEventListener('input', () => updatePage(loadUserPage, 1));
+    bindAssignees(assigneeMenu, selectedAssignees, resetTaskPage);
+    bindAssignees(statisticsAssigneeMenu, statisticsAssignees, loadStatistics);
+    for (const button of taskPages.querySelectorAll('button')) {
+      button.addEventListener('click', () => updatePage(loadTaskPage, taskPage + Number(button.dataset.step)));
+    }
+    for (const button of userPages.querySelectorAll('button')) {
+      button.addEventListener('click', () => updatePage(loadUserPage, userPage + Number(button.dataset.step)));
+    }
+    addTask.addEventListener('click', () => openTask());
+    document.querySelector('#add-user').addEventListener('click', () => openUser());
+    document.querySelector('#delete-task').addEventListener('click', () => {
+      if (editingTask) remove('/tasks/' + editingTask.id, `Delete “${editingTask.title}”?`, taskDialog);
+    });
+    document.querySelector('#delete-user').addEventListener('click', () => {
+      if (editingUser) remove('/users/' + editingUser.id, `Delete “${fullName(editingUser)}” and their tasks?`, userDialog);
+    });
+    for (const tab of navigation) {
+      tab.addEventListener('click', () => {
+        if (busy) return;
+        for (const button of navigation) {
+          if (button === tab) button.setAttribute('aria-current', 'page');
+          else button.removeAttribute('aria-current');
+          document.querySelector('#' + button.dataset.view + '-view').hidden = button !== tab;
+        }
+        if (tab.dataset.view === 'statistics') loadStatistics();
+      });
+    }
+    statisticsForm.addEventListener('submit', event => event.preventDefault());
+    const monthName = new Intl.DateTimeFormat('en', { month: 'long', timeZone: 'UTC' });
+    for (let month = 0; month < 12; month++) {
+      calendarMonth.add(new Option(monthName.format(utcCalendarDay(2000, month, 1)), month));
+    }
+    for (const button of statisticsForm.querySelectorAll('[data-date-field]')) {
+      button.addEventListener('click', () => openCalendar(button.dataset.dateField));
+    }
+    calendarMonth.addEventListener('change', renderCalendarDays);
+    calendarYear.addEventListener('input', renderCalendarDays);
+    clearDate.addEventListener('click', () => setStatisticsDate(''));
+    document.querySelector('#close-calendar').addEventListener('click', () => dateCalendar.close());
+    document.querySelector('#retry').addEventListener('click', async () => {
+      if (busy) return;
+      busy = true;
+      board.inert = true;
+      try {
+        await refresh();
+      } finally {
+        board.inert = false;
+        busy = false;
+      }
+    });
+    for (const dialog of [taskDialog, userDialog]) {
+      dialog.addEventListener('cancel', event => { if (busy) event.preventDefault(); });
+      dialog.querySelector('.cancel').addEventListener('click', () => dialog.close());
+    }
+
+    refresh();
+  </script>
+</body>
+</html>

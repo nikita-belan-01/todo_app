@@ -20,9 +20,9 @@ func (r StatisticsRepository) GetTasksCompletionParams(ctx context.Context, stat
 	var args []any
 	var conditions []string
 
-	if statisticsFilter.UserID != nil {
-		args = append(args, *statisticsFilter.UserID)
-		conditions = append(conditions, fmt.Sprintf("user_id = $%d", len(args)))
+	if statisticsFilter.UserIDs != nil {
+		args = append(args, statisticsFilter.UserIDs)
+		conditions = append(conditions, fmt.Sprintf("user_id = ANY($%d)", len(args)))
 	}
 
 	if statisticsFilter.From != nil {
